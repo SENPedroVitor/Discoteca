@@ -95,7 +95,7 @@ h1, h2, .timer-display, .px-btn { font-family: "Silkscreen", monospace; }
   padding: 16px;
 }
 
-/* ---------- Palco: toca-discos visto de cima ---------- */
+/* ---------- Palco: toca-discos em três quartos ---------- */
 .stage-wrap {
   position: relative;
   border: 4px solid var(--border);

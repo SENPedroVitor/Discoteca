@@ -1,7 +1,7 @@
 # Discoteca 💿
 
 Jogo pessoal de foco inspirado no método Pomodoro, com todo o visual em pixel art:
-uma casa antiga, luz amarela, um toca-discos visto de cima e uma estante de
+uma casa antiga, luz amarela, um toca-discos visto de frente em três quartos e uma estante de
 madeira esperando encher. A tela do pomodoro é só o toca-discos; a estante só
 aparece depois que a sessão termina.
 
@@ -54,7 +54,7 @@ scripts/discoteca.js   IndexedDB, player, sessões Pomodoro e animação
 scripts/discoteca-art.js   sprites, mesa de escuta e capas geradas
 ```
 
-O palco usa uma grade nativa de 320×200 pixels. A mesa vista de cima, os alto-falantes e
+O palco usa uma grade nativa de 320×200 pixels. A mesa em três quartos, os alto-falantes e
 o aparelho são desenhados uma vez por formato. O rótulo, a agulha e os indicadores
 acompanham a reprodução. Somente novas faixas sem imagem recebem uma capa gerada;
 capas originais e discos já salvos no navegador são preservados.

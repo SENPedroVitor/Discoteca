@@ -50,241 +50,205 @@ const DiscotecaArt = (() => {
     return {ctx, rect, line, oval, disk, bevel, print};
   }
 
-  function desk(p) {
-    const {rect, line, oval, disk} = p;
-    for (let y = -4; y < 200; y += 25) {
-      rect(0, y, 320, 25, '#321f2b');
-      rect(0, y+1, 320, 23, y%2 ? '#693932' : '#733d34');
-      rect(0, y+1, 320, 1, '#a45538');
-      rect(0, y+23, 320, 1, '#502b2b');
-      for (let i = 0; i < 17; i++) {
-        const x = (i*97 + y*13 + 340) % 340 - 18, v = y + 3 + (i*7 + y + 19)%18;
-        rect(x, v, 6 + (i*11)%39, 1, i%4 ? '#60322e' : '#864636');
+
+  // Parallel projection with an eye above and to the right of the front fascia.
+  // x is cabinet width, y is depth towards the listener, z is height off the table.
+  const project = (x,y,z=0) => [87+x-.40*y, 91+.155*x+.54*y-z];
+  function poly(p,points,color) {
+    const lo=Math.floor(Math.min(...points.map(v=>v[1]))), hi=Math.ceil(Math.max(...points.map(v=>v[1])));
+    for(let y=lo;y<hi;y++){
+      const xs=[];
+      for(let i=0;i<points.length;i++){
+        const [x0,y0]=points[i], [x1,y1]=points[(i+1)%points.length];
+        if((y0<=y+.5&&y1>y+.5)||(y1<=y+.5&&y0>y+.5))xs.push(x0+(x1-x0)*(y+.5-y0)/(y1-y0));
       }
-    }
-    // Luz do abajur e sombra fria da janela fora do quadro.
-    for (let y = 0; y < 200; y++) {
-      for (let i = 0; i < 6; i++) {
-        rect(233 + i*20 - Math.floor(y/3), y, 160, 1, '#17183321');
-        rect(0, y, Math.max(0, 195-i*23 - Math.floor(y*0.6)), 1, '#ff9f3910');
-      }
-      for (let x = 199; x < 430; x += 51)
-        rect(x - Math.floor(y*0.6), y, 29, 1, '#797adc13');
-    }
-    // Cabos somem sob o aparelho.
-    for (const x of [38, 281]) {
-      const end = x < 160 ? 93 : 230;
-      line(x, 65, x, 44, ink, 3);
-      line(x, 44, end, 7, ink, 3);
-      line(end, 7, 155, 7, ink, 3);
-    }
-    // Abajur plissado, parcialmente fora de campo.
-    oval(22, 11, 33, 34, '#53232c55');
-    disk(19, 7, 30, '#5a3028');
-    disk(19, 6, 29, '#e2813c');
-    disk(19, 6, 27, '#ffc66a');
-    for (let a = 0; a < 32; a++) {
-      const th = a*tau/32;
-      line(19, 6, 19+Math.cos(th)*26, 6+Math.sin(th)*26, a%2 ? '#e99344' : '#fff3aa');
-    }
-    disk(19, 6, 15, '#b75729');
-    disk(19, 5, 14, '#ffda7a');
-    disk(19, 5, 12, '#87432d');
-    disk(19, 5, 10, '#4b2631');
-    disk(19, 6, 5, brass); disk(18, 5, 3, '#fff6b7');
-    // Pires de cerâmica e café.
-    oval(38, 177, 22, 19, '#351e27');
-    disk(35, 173, 20, ink); disk(35, 173, 19, '#a95a3f');
-    disk(35, 171, 18, '#ffe1a4'); disk(35, 172, 15, '#dda060');
-    disk(54, 170, 6, ink); disk(54, 169, 5, cream); disk(54, 169, 3, '#693932');
-    disk(36, 172, 14, '#824634'); disk(35, 170, 14, '#fff3c9');
-    disk(35, 170, 12, '#ca814e'); disk(35, 171, 11, '#4a252a');
-    disk(35, 172, 9, '#291a24'); oval(31, 166, 4, 2, '#96503a');
-    rect(28, 166, 4, 1, cream); rect(33, 164, 2, 1, cream);
-    // Jiboia: folhas em duas cores com nervuras.
-    disk(302, 0, 30, ink); disk(302, 0, 27, '#ad5a49'); disk(302, 0, 23, '#432732');
-    for (const [x,y,u,v] of [[302,3,264,21],[288,11,269,34],[297,0,275,-6],
-      [302,3,317,32],[298,10,289,44],[302,5,308,26],[302,4,284,21],[301,5,325,-2]]) {
-      const len = Math.hypot(u-x, v-y);
-      for (let j = 0; j <= len; j++) {
-        const f = j/len, a = x+(u-x)*f, b = y+(v-y)*f;
-        const w = 8*Math.sin(Math.PI*f)*(1.25-f*0.6);
-        const dx = (y-v)*w/len, dy = (u-x)*w/len;
-        line(a, b, a+dx, b+dy, '#183337', 2);
-        line(a, b, a-dx, b-dy, '#48705a', 2);
-      }
-      line(x, y, u, v, '#9ca260');
-    }
-    // É um fone de ouvido, com fio em direção ao móvel.
-    line(277, 186, 263, 199, ink, 2); line(263, 199, 241, 199, ink, 2);
-    for (let i = 0; i <= 74; i++) {
-      const a = Math.PI * (0.93 + i/66);
-      const x = 285+Math.cos(a)*23, y = 176+Math.sin(a)*23;
-      disk(x, y, 3, ink); disk(x, y-1, 1, '#99605b');
-    }
-    for (const x of [261, 298]) {
-      p.bevel(x, 172, 12, 19, '#bf7861', '#743f41', '#392533');
-      p.bevel(x===261 ? x+8 : x-4, 170, 8, 23, '#5c4c58', '#31293a', ink);
-      rect(x+3, 176, 4, 9, '#d78c50');
+      xs.sort((a,b)=>a-b);
+      for(let i=0;i<xs.length;i+=2){const a=Math.round(xs[i]),b=Math.round(xs[i+1]);if(b>a)p.rect(a,y,b-a,1,color);}
     }
   }
-
-  function speaker(p, x) {
-    const {rect, disk, bevel} = p;
-    rect(x+4, 57, 45, 85, '#381c2b');
-    bevel(x, 51, 46, 87, '#f2ad61', '#9a4e32', '#4c2931');
-    bevel(x+3, 54, 40, 79, '#5f3b39', '#30202c', '#2a1924');
-    for (let y = 57; y < 129; y += 3)
-      for (let i = x+5 + y%2; i < x+41; i += 3) rect(i, y, 1, 1, '#543538');
-    for (const [y,r] of [[72,11],[107,18]]) {
-      disk(x+23,y,r,ink); disk(x+23,y-1,r-1,'#ad6040');
-      disk(x+23,y,r-2,ink); disk(x+23,y,r-4,'#514047');
-      disk(x+23,y-1,r-5,'#352e3b'); disk(x+23,y-2,r-7,'#262230');
-      disk(x+23,y,Math.floor(r/3),'#100f1d');
-      disk(x+22,y-1,Math.floor(r/4),'#483a45');
-      rect(x+20,y-3,3,1,'#9e7563');
+  function plane(p,x,y,w,d,z,color){
+    poly(p,[[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(([u,v])=>project(u,v,z)),color);
+  }
+  function face(p,x,y,w,top,h,color){
+    poly(p,[project(x,y,top),project(x+w,y,top),project(x+w,y,top-h),project(x,y,top-h)],color);
+  }
+  function side(p,x,y,d,top,h,color){
+    poly(p,[project(x,y,top),project(x,y+d,top),project(x,y+d,top-h),project(x,y,top-h)],color);
+  }
+  function box(p,x,y,w,d,z,h,colors){
+    side(p,x+w,y,d,z,h,colors[2]);
+    face(p,x,y+d,w,z,h,colors[1]);
+    plane(p,x,y,w,d,z,colors[0]);
+  }
+  function circle(p,x,y,r,z,color){
+    poly(p,Array.from({length:72},(_,i)=>project(x+Math.cos(i*tau/72)*r,y+Math.sin(i*tau/72)*r,z)),color);
+  }
+  function ray(p,x,y,r,z,start,end,color){
+    poly(p,[project(x,y,z),...Array.from({length:13},(_,i)=>{
+      const a=start+(end-start)*i/12;return project(x+r*Math.cos(a),y+r*Math.sin(a),z);
+    })],color);
+  }
+  function background(p){
+    const {rect,line,disk,oval,bevel}=p;
+    rect(0,0,320,200,'#241e2e');
+    for(let y=2;y<100;y+=14){
+      rect(0,y,320,13,y%3?'#3a2934':'#412e35');
+      rect(0,y+12,320,1,'#4a323b');
     }
-    rect(x+18, 128, 10, 2, brass);
+    // Janela fria, vista ao fundo; moldura grossa e luzes distantes.
+    bevel(214,5,91,70,'#886250','#201f36','#120f23');
+    rect(221,11,77,55,'#272f4e');rect(223,31,73,33,'#353b62');
+    disk(278,24,8,'#c7cee0');disk(282,21,8,'#272f4e');
+    for(let i=0;i<18;i++){
+      const x=223+i*4,y=50+(i*7)%11;
+      rect(x,y,4,17,'#161b36');
+      if(i%3===0) rect(x+1,y+2,1,1,'#ba886e');
+    }
+    rect(256,11,3,55,'#18192c');rect(221,41,77,2,'#1d1c31');
+    rect(214,67,92,3,'#a16d52');rect(213,70,95,4,'#281e2d');
+    // Bancada: veios correm no mesmo eixo do aparelho, não como fundo plano.
+    rect(0,80,320,120,'#683c36');
+    for(let y=-16;y<220;y+=21){
+      line(-14,y+67,332,y+121,'#3c2631',2);
+      line(-14,y+69,332,y+123,'#91523b');
+      for(let i=0;i<18;i++){
+        const x=(i*67+y*13+800)%330,h=y+71+i%15+x*.155;
+        line(x,h,x+9+i%21,h+2,'#5b3232');
+      }
+    }
+    for(let y=80;y<200;y++){
+      rect(0,y,Math.max(0,224-Math.floor((y-80)*.53)),1,'#ff9a2713');
+      rect(250-(y-80)/4,y,180,1,'#24204050');
+    }
+    // Abajur, cúpula plissada e haste de latão.
+    oval(34,113,23,9,'#352533');oval(31,110,20,8,'#6a3e38');oval(31,108,18,7,'#b56f40');
+    oval(31,106,15,6,'#e6a458');rect(28,40,6,65,'#67372f');rect(29,40,2,65,'#e3af5e');
+    poly(p,[[10,13],[44,13],[59,46],[2,46]],'#f2ad58');
+    for(let i=0;i<8;i++)line(12+i*4,14,3+i*7,45,i%2?'#ec8b42':'#ffe098',2);
+    oval(30,46,28,6,'#8e4536');oval(30,44,27,5,'#ffd37b');oval(30,45,22,3,'#ba5e36');
+    rect(9,13,37,2,'#ffe5a2');rect(10,12,35,1,'#b76a42');
   }
 
-  function chassis(cd) {
-    const canvas = surface(320,200), p = pixels(canvas);
-    const {rect, disk, bevel, print} = p;
-    desk(p); speaker(p, 10); speaker(p, 264);
-    rect(73, 24, 186, 163, '#1e122081');
-    rect(79, 178, 22, 8, ink); rect(220,178,22,8,ink);
-    bevel(68,15,184,166, ...(cd ? ['#bfc9dc','#75738a','#3c344c'] : ['#ffcb77','#be643b','#6b332b']));
-    if (!cd) {
-      for (let i = 0; i < 43; i++) {
-        rect(71 + (i*29)%136, 18 + (i*47)%156, 4+(i*31)%39, 1, i%2 ? '#ad5136' : '#d98045');
-      }
+  function speaker(p,x,y,w,d,z){
+    const {rect,oval,disk}=p;
+    box(p,x+3,y+2,w,d,1,1,['#422a31','#422a31','#422a31']);
+    box(p,x,y,w,d,z,z,['#c17a4f','#845041','#49303b']);
+    face(p,x+2,y+d,w-4,z-2,z-6,'#c28059');
+    face(p,x+4,y+d,w-8,z-3,z-8,'#332737');
+    const [cx,cy]=project(x+w/2,y+d,z);
+    for(let j=5;j<z-8;j+=3)for(let i=-10;i<11;i+=3)rect(cx+i,cy+j,1,1,'#62444a');
+    for(const [v,r] of [[11,5],[25,10]]){
+      disk(cx,cy+v,r,ink);disk(cx,cy+v-1,r-1,'#9b6654');
+      disk(cx,cy+v,r-2,'#483a49');disk(cx,cy+v,r-4,'#211e30');
+      disk(cx-1,cy+v-1,Math.max(1,r-7),'#594958');
     }
-    rect(71,176,177,1,cd ? '#49465f' : '#873d2d');
-    bevel(74,21,172,139,cd ? '#dae7ea' : '#ffc67a',cd ? '#969ba9' : '#db9350','#6e4338');
-    for (const x of [79,239]) for (const y of [26,153]) {
-      disk(x,y,2,'#71403b'); rect(x-1,y-1,2,1,cream);
+    rect(cx-4,cy+z-6,8,2,'#d59b68');
+  }
+
+  function chassis(cd){
+    const canvas=surface(320,200),p=pixels(canvas);
+    const {rect,oval,disk,line}=p;
+    background(p);
+    speaker(p,3,53,33,22,44); speaker(p,219,60,32,24,48);
+    plane(p,11,7,204,138,0,'#2d1b296e');
+    box(p,18,12,190,124,4,6,['#342631','#1f1725','#191321']);
+    box(p,11,7,202,126,26,24,cd?['#a4a6bb','#626479','#414156']:['#d09356','#8c4a34','#57333b']);
+    plane(p,13,9,198,121,27,cd?'#ccd0d9':'#fac274');
+    plane(p,16,11,192,115,28,cd?'#9497ad':'#d99d5d');
+    for(let i=0;i<24;i++)
+      plane(p,18+(i*41)%155,14+(i*23)%105,9+i%18,1,29,cd?'#adadc1':i%2?'#c8874e':'#e8ac65');
+    face(p,13,133,198,24,2,cd?'#c6cbd6':'#d28555');
+    face(p,13,133,198,5,2,'#3d2731');
+    side(p,213,8,123,23,2,cd?'#989ab0':'#965539');
+    // Parafusos levantados no topo.
+    for(let x of [23,200])for(let y of [18,118]){
+      circle(p,x,y,3,30,'#70413b');circle(p,x-1,y-1,1.5,30,'#ffdf98');
     }
-    disk(145,91,67,ink); disk(145,90,66,'#70433a');
-    disk(145,89,65,'#ffe39b'); disk(145,90,64,'#875344'); disk(145,90,63,ink);
-    // Régua de ajuste e trava do braço.
-    bevel(223,114,14,33,'#f8c57d','#805042','#5b3540');
-    rect(229,117,2,24,ink);
-    for (let i = 0; i < 6; i++) rect(225,118+i*4,2,1,cream);
-    bevel(224,124,12,7,'#fff4bd','#c9af91',ink);
-    if (!cd) bevel(217,79,25,8,'#e0aa63','#765057','#5b3642');
-    else {
-      bevel(219,32,22,62,'#38394f','#232335','#d2d5da');
-      for (let i = 0; i < 8; i++) {
-        rect(222,38+i*6,16,2,i<4 ? '#7289af' : '#444461');
-      }
-      rect(224,87,12,2,'#ee8648');
+    const [dx,dy]=project(95,67,30);
+    circle(p,95,67,60,29,'#61383a');circle(p,95,67,58,30,'#ffde90');circle(p,95,67,55,30,ink);
+    for(const x of [178,195]){
+      plane(p,x,76,11,35,30,'#86594d');plane(p,x+3,79,4,29,31,'#402c37');
+      plane(p,x+1,91,9,6,32,'#f8d09c');
     }
-    // Mostrador âmbar da velocidade ou do formato.
-    bevel(77,162,22,13,'#693636',ink,'#eb9958');
-    print(cd ? 'CD' : '33',84,165,'#ffb34c');
-    for (const x of [105,118,131]) bevel(x,163,12,10,'#fff4bc','#deb574','#573232');
-    for (const x of [159,182]) bevel(x,163,21,10,'#774331',ink,'#e4914f');
-    for (const x of [217,236]) {
-      disk(x,168,7,ink); disk(x,167,6,'#684453'); disk(x,166,5,'#efd096');
-      rect(x,162,1,4,'#58384a');
-    }
+    for(const x of [153,170,187]) face(p,x,133,10,20,11,'#402c36');
+    for(const x of [158,175,192]){const [u,v]=project(x,133,15);disk(u,v,5,'#322331');disk(u,v-1,4,'#f5cc90');rect(u,v-5,1,4,'#73504c');}
+
+    // Café na frente e à esquerda, com pires e asa à vista.
+    oval(32,171,24,9,'#3c2731');oval(29,169,21,8,'#a76446');oval(29,167,20,7,'#ffd693');
+    oval(47,155,8,6,'#efba7e');oval(47,155,5,3,'#623839');
+    poly(p,[[13,151],[43,151],[40,164],[36,168],[22,169],[17,164]],'#db965d');
+    rect(17,155,7,8,'#f2b978');oval(28,150,16,7,'#ffe7a7');oval(28,150,13,5,'#69362e');
+    oval(29,151,11,4,'#321f2c');rect(22,149,8,1,'#b77850');
     return canvas;
   }
 
-  // Rasteriza os sulcos e a refração uma vez por formato, não por quadro.
-  function pressing(cd) {
-    const canvas = surface(123,123), {rect} = pixels(canvas);
-    const prism = ['#f2ddd9','#ffd899','#faab9e','#eeace5','#b8adf1','#98cff3','#97eee1','#c6eaaa'];
-    for (let y = -61; y <= 61; y++) for (let x = -61; x <= 61; x++) {
-      const r = Math.hypot(x,y);
-      if (r > 61.4) continue;
-      const a = (Math.atan2(y,x) + tau - 0.63) % Math.PI;
-      const groove = Math.floor(r)%5 === 0 || Math.floor(r) === 56;
-      let color;
-      if (cd) {
-        color = a < 1.15 ? prism[Math.floor(a*7)] : a < 1.85 ? '#c6ccdb' : '#9fadc3';
-        if (r > 59 || a < 0.08 || (a > 1 && a < 1.12)) color = '#fff6dd';
-        if (r < 26 || r > 56 && r < 57) color = '#80839e';
-      } else {
-        const band = (a < 0.08 || (a > .19 && a < .39)) ? 2 : a < .64 || a > 3 ? 1 : 0;
-        color = (groove ? ['#2b283e','#453e54','#645569'] :
-          ['#171626','#262538','#39374e'])[band];
-        if (r > 60.2) color = y < -15 ? '#987565' : '#302937';
-        if (r < 24 || r > 57 && r < 59) color = '#111322';
-      }
-      rect(x+61,y+61,1,1,color);
+  function createStage(canvas){
+    const p=pixels(canvas),{ctx,rect,line,disk,print}=p;
+    const cache=new Map();
+    const x=95,y=67,z=31;
+    function base(cd){
+      const b=surface(320,200), q=pixels(b),pal=cd?
+        ['#4b475f','#e4e5e4','#adbcd0','#c7ccde','#9fadc3']:
+        ['#171421','#6f5460','#201f31','#353046','#232234'];
+      circle(q,x,y,55,z-1,pal[0]);circle(q,x,y,53,z,pal[1]);circle(q,x,y,52,z,pal[2]);
+      for(let r=50;r>=24;r-=4){circle(q,x,y,r,z,pal[3]);circle(q,x,y,r-1.2,z,pal[4]);}
+      return b;
     }
-    return canvas;
-  }
-
-  function arm(p, progress, loaded) {
-    const {line, disk, bevel, rect} = p;
-    const x = loaded ? 197-progress*30 : 226;
-    const y = loaded ? 111+Math.sin(progress*Math.PI)*3 : 105;
-    const tip = x+6;
-    line(228,48,tip+7,y-9, '#7d483b', 5);
-    line(228,43,tip+5,y-12,ink,5);
-    line(229,43,tip+6,y-12,'#ab9386',3);
-    line(229,43,tip+6,y-12,'#fff4c5');
-    line(tip+5,y-12,x-1,y-1,ink,5);
-    line(tip+6,y-12,x,y-1,cream,2);
-    bevel(221,26,18,11,'#ffedbb','#7c6871','#352e42');
-    disk(229,45,12,ink); disk(229,45,10,'#5c4950'); disk(228,44,8,'#c69466');
-    disk(228,44,6,'#ede1ba'); disk(228,44,4,'#695864'); rect(226,43,4,1,'#f6d096');
-    line(x+5,y-8,x-3,y,ink,7); line(x+5,y-7,x-2,y,'#c14531',5);
-    line(x+5,y-7,x-2,y,'#ff9553',2);
-    rect(x-2,y+2,4,2,'#fff2ba');
-  }
-
-  function createStage(canvas) {
-    const p = pixels(canvas), {ctx, rect, disk, line} = p;
-    const frames = new Map();
-    return ({cd, playing, loaded, progress, angle, image, tick}) => {
-      if (!frames.has(cd)) frames.set(cd, [chassis(cd), pressing(cd)]);
-      const [background, disc] = frames.get(cd);
-      ctx.drawImage(background,0,0);
-      ctx.drawImage(disc,84,29);
-      // Faixa luminosa e marca no anel externo permitem ver o giro em capas lisas.
-      for (let j = 0; j < 9; j++) {
-        const a = angle + j*.022;
-        rect(145+Math.cos(a)*58,90+Math.sin(a)*58,2,1,cd ? '#fffdea' : '#908194');
+    return ({cd,playing,loaded,progress,angle,image,tick})=>{
+      if(!cache.has(cd))cache.set(cd,[chassis(cd),base(cd)]);
+      const [room,plate]=cache.get(cd);
+      ctx.drawImage(room,0,0);ctx.drawImage(plate,0,0);
+      const prism=['#ab8cc6','#b3a0dc','#b0bdea','#a0d4df','#bee5cf','#f4e3ab','#f1c9ae'];
+      if(cd) for(let j=0;j<prism.length;j++)
+        for(const a of [angle,angle+Math.PI])ray(p,x,y,50,z,a+j*.12,a+(j+1)*.12,prism[j]+'c8');
+      else for(const a of [-.2,Math.PI-.2]) {
+        ray(p,x,y,51,z,a,a+.29,'#95869b28');ray(p,x,y,51,z,a+.31,a+.39,'#c0a6a631');
       }
-      const r = cd ? 19 : 21;
-      disk(145,90,r+1,ink); disk(145,90,r,cream); disk(145,90,r-1,'#ce4c33');
-      if (image) {
-        // Recorte circular em degraus. A capa original não é modificada.
-        ctx.save(); ctx.beginPath();
-        for (let j = 1-r; j < r; j++) {
-          const w = Math.round(Math.sqrt((r-1)**2 - j*j));
-          ctx.rect(145-w,90+j,2*w+1,1);
-        }
-        ctx.clip(); ctx.translate(145,90); ctx.rotate(angle);
-        const side = Math.min(image.naturalWidth,image.naturalHeight);
-        ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,
-          side,side,-r,-r,2*r,2*r);
+      const u=x+Math.cos(angle)*44,v=y+Math.sin(angle)*44;
+      const [mx,my]=project(u,v,z);
+      rect(mx,my,2,1,cd?'#f7fff0':'#a08ea1');
+      circle(p,x,y,19,z,'#12101b');circle(p,x,y,18,z,'#f2c988');circle(p,x,y,17,z,cd?'#61728b':'#bd422e');
+      const [cx,cy]=project(x,y,z);
+      const label = (image || idleLabel);
+      if(label){
+        ctx.save();
+        ctx.setTransform(1,.155,-.4,.54,cx,cy);
+        ctx.beginPath();ctx.arc(0,0,16,0,tau);ctx.clip();
+        ctx.rotate(angle);
+        const w=label.naturalWidth||label.width, h=label.naturalHeight||label.height;
+        const s=Math.min(w,h);
+        ctx.drawImage(label,(w-s)/2,(h-s)/2,s,s,-17,-17,34,34);
         ctx.restore();
-      } else {
-        disk(145,86,10,'#ffcf6d');
-        for (let i = 0; i < 4; i++) rect(132,86+i*3,26,1,'#ce4c33');
-        for (let i = 0; i < 4; i++) rect(133+i*2,98+i*2,25-i*4,1,'#812839');
-        line(134,82,136,80,ink); line(136,80,138,82,ink); line(138,82,141,79,ink);
       }
-      if (cd) { disk(145,90,10,'#d9eff1'); disk(145,90,8,'#8492b3'); }
-      disk(145,90,cd ? 6 : 3,ink); disk(145,89,2,cream); rect(144,88,2,1,'#fff9e3');
-      if (!cd) arm(p, progress, loaded);
-      rect(108,165,5,2,playing ? '#fc502c' : '#985038');
-      for (const x of [159,182]) {
-        const n = playing ? 3+Math.round(2*Math.sin((tick+x)*1.7)) : 0;
-        for (let i = 0; i < 6; i++)
-          rect(x+2+i*3,165,2,4,i < n ? (i === 4 ? '#ef6a3a' : '#ffcf56') : '#49323b');
+      if(cd)circle(p,x,y,6,z,'#ccd8e8');
+      disk(cx,cy,3,ink);rect(cx-1,cy-2,2,2,'#ffebae');
+      if(!cd){
+        const [px,py]=project(183,24,38);
+        const [ax,ay]=loaded?project(135-progress*22,82-progress*5,35):project(178,102,37);
+        const elbow=ax+12;
+        line(px,py,elbow,ay-4,'#75463e',4);
+        line(px,py-2,elbow,ay-7,ink,5);line(px+1,py-3,elbow+1,ay-8,'#ffe6af',2);
+        line(elbow,ay-7,ax,ay,ink,5);line(elbow,ay-6,ax+1,ay-1,'#e4bb82',2);
+        ovalPin(p,px,py);
+        line(ax+4,ay-3,ax-2,ay,ink,5);line(ax+4,ay-3,ax-2,ay,'#f39a55',2);
+        rect(ax,ay+2,2,2,'#ffe8a8');
       }
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 10; j++) {
-        const a = (tick*.55 + i*2 + j*.6);
-        rect(29+i*9+Math.round(Math.cos(a)*1.7),159-j,2,1,j<5 ? '#ffe4ab99' : '#ffe4ab55');
+      const [lx,ly]=project(25,133,21);
+      face(p,20,133,21,21,11,'#211b29');print(cd?'CD':'33',lx,ly+3,playing?'#ffd27b':'#ae7750');
+      for(let i=0;i<12;i++){
+        const [a,b]=project(58+i*5,133,19);
+        const lit = playing && (i%6)<3+Math.round(2*Math.sin(tick*.95+Math.floor(i/6)));
+        rect(a,b,3,5,lit?(i%6===4?'#f68442':'#f5c265'):'#573037');
       }
+      for(let i=0;i<3;i++)for(let j=0;j<9;j++)
+        rect(21+i*6+Math.round(2*Math.sin(tick*.38+i+j*.4)),143-j,2,1,j<4?'#ffe6b2aa':'#ffe6b244');
     };
   }
-
+  function ovalPin(p,x,y){
+    p.oval(x,y,10,6,ink);p.oval(x,y-2,8,5,'#ad785b');
+    p.oval(x,y-3,6,4,'#f3cf91');p.oval(x,y-3,4,2,'#726070');
+    p.rect(x-2,y-4,3,1,'#ffe5a1');
+  }
   // Três paisagens para as capas que não foram fornecidas pelo usuário.
   function cover(seed, variant) {
     const canvas = surface(64,64), {rect, line, disk} = pixels(canvas);
@@ -315,5 +279,6 @@ const DiscotecaArt = (() => {
     rect(4,4,8,2,sun); rect(4,7,5,1,sun);
     return canvas;
   }
+  const idleLabel = cover(15,1);
   return {createStage,cover};
 })();
