@@ -50,9 +50,11 @@ python3 -m http.server 8000
 ```
 index.html
 styles/discoteca.css   visual pixel art (Press Start 2P + VT323)
-scripts/discoteca.js   IndexedDB, player, sessões Pomodoro e o palco em canvas
+scripts/discoteca.js   IndexedDB, player, sessões Pomodoro e animação
+scripts/discoteca-art.js   sprites, mesa de escuta e capas geradas
 ```
 
-O palco (toca-discos com vinil girando, globo de espelhos, letreiro neon,
-prateleira da coleção e o gatinho dormindo no tapete) é desenhado em canvas
-320×200 e ampliado com `image-rendering: pixelated`.
+O palco usa uma grade nativa de 320×200 pixels. A mesa vista de cima, os alto-falantes e
+o aparelho são desenhados uma vez por formato. O rótulo, a agulha e os indicadores
+acompanham a reprodução. Somente novas faixas sem imagem recebem uma capa gerada;
+capas originais e discos já salvos no navegador são preservados.
