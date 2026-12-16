@@ -1033,8 +1033,8 @@ const sctx = stage.getContext('2d');
 sctx.imageSmoothingEnabled = false;
 // Cena desenhada em metade da resolução e ampliada em blocos: pixel de verdade
 const stageOff = document.createElement('canvas');
-stageOff.width = 160;
-stageOff.height = 100;
+stageOff.width = 128;
+stageOff.height = 80;
 const offCtx = stageOff.getContext('2d');
 offCtx.imageSmoothingEnabled = false;
 
@@ -1083,15 +1083,20 @@ function drawSpeaker(c, x, y, w, h, pulse) {
   c.beginPath(); c.arc(cx, y + 18, 2, 0, Math.PI * 2); c.fill();
 }
 
+let lastStageDraw = 0;
 function drawStage(now) {
-  const dt = Math.min(0.05, (now - lastFrame) / 1000);
-  lastFrame = now;
+  // 8-bit: a cena anda em quadros, não desliza
+  if (now - lastStageDraw < 125) {
+    requestAnimationFrame(drawStage);
+    return;
+  }
+  lastStageDraw = now;
   const playing = playerIsPlaying();
-  if (playing) vinylAngle += dt * Math.PI * 2 * 0.55; // 33 rpm, calmo
-  const t = now / 1000;
+  if (playing) vinylAngle += Math.PI / 7; // giro em passos, como sprite antigo
+  const t = Math.floor(now / 250) / 4; // tempo em quartos de segundo
   const W = 320, H = 200;
   const c = offCtx;
-  c.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  c.setTransform(0.4, 0, 0, 0.4, 0, 0);
 
   // Mesa de madeira antiga (vista de cima)
   c.fillStyle = '#4a2f1a';
@@ -1111,7 +1116,7 @@ function drawStage(now) {
   }
 
   // Caixas de som simples e modestas, uma de cada lado
-  const pulse = playing ? Math.abs(Math.sin(t * 5.2)) : 0;
+  const pulse = playing ? (Math.floor(t * 4) % 2) : 0;
   drawSpeaker(c, 14, 52, 46, 96, pulse);
   drawSpeaker(c, 260, 52, 46, 96, pulse);
 
@@ -1309,31 +1314,39 @@ function drawStage(now) {
   c.lineWidth = 1;
   c.fillStyle = 'rgba(247,236,212,0.55)';
   for (let i = 0; i < 3; i++) {
-    const sy = cupY - 16 - ((t * 9 + i * 7) % 18);
-    const sx = cupX - 4 + i * 4 + Math.sin(t * 2 + i) * 2;
-    c.fillRect(sx, sy, 2, 4);
+    const sy = cupY - 16 - ((Math.floor(t * 4) * 5 + i * 7) % 20);
+    const sx = cupX - 4 + i * 4 + (Math.floor(t * 2 + i) % 2) * 3;
+    c.fillRect(sx, sy, 2.5, 5);
   }
 
-  // Luz amarela da casa antiga: halo quente + vinheta
-  // halo quente em duas faixas duras sobre o toca-discos
-  c.fillStyle = `rgba(255, 190, 100, ${playing ? 0.10 : 0.06})`;
-  c.beginPath(); c.arc(160, 96, 128, 0, Math.PI * 2); c.fill();
-  c.fillStyle = `rgba(255, 205, 130, ${playing ? 0.10 : 0.06})`;
-  c.beginPath(); c.arc(160, 96, 84, 0, Math.PI * 2); c.fill();
-  // bordas escuras em bloco, como vinheta pixel
-  c.fillStyle = 'rgba(10, 5, 2, 0.30)';
-  c.fillRect(0, 0, W, 8); c.fillRect(0, H - 8, W, 8);
-  c.fillRect(0, 0, 8, H); c.fillRect(W - 8, 0, 8, H);
-  c.fillStyle = 'rgba(10, 5, 2, 0.18)';
-  c.fillRect(0, 8, W, 8); c.fillRect(0, H - 16, W, 8);
-  c.fillRect(8, 0, 8, H); c.fillRect(W - 16, 0, 8, H);
+  // Luz amarela 8-bit: pontinhos de dithering, sem cobrir a cena
+  const dither = (color, cell, density, inside) => {
+    c.fillStyle = color;
+    for (let gy = 0; gy * cell < H; gy++) {
+      for (let gx = 0; gx * cell < W; gx++) {
+        if ((gx + gy * 2) % density !== 0) continue;
+        const x = gx * cell, y = gy * cell;
+        if (inside(x + cell / 2, y + cell / 2)) c.fillRect(x, y, cell, cell);
+      }
+    }
+  };
+  const distC = (x, y) => Math.hypot(x - 160, (y - 96) * 1.25);
+  const foraDoDisco = (x, y) => Math.hypot(x - 152, y - 100) > 68;
+  if (playing) {
+    dither('#d8a860', 2.5, 3, (x, y) => distC(x, y) < 80 && foraDoDisco(x, y));
+    dither('#b57f3a', 2.5, 6, (x, y) => distC(x, y) >= 80 && distC(x, y) < 126 && foraDoDisco(x, y));
+  } else {
+    dither('#a8743f', 2.5, 6, (x, y) => distC(x, y) < 100 && foraDoDisco(x, y));
+  }
+  dither('#170e07', 2.5, 2, (x, y) => distC(x, y) > 172);
+  dither('#170e07', 2.5, 4, (x, y) => distC(x, y) > 146 && distC(x, y) <= 172);
 
   // Poeirinha dançando na luz
-  c.fillStyle = 'rgba(255, 220, 160, 0.5)';
+  c.fillStyle = '#ffd98a';
   for (let i = 0; i < 16; i++) {
-    const dx = (hashCode('dust' + i) % W + Math.sin(t * 0.4 + i * 1.9) * 9 + W) % W;
-    const dy = (hashCode('dusty' + i) % H + Math.cos(t * 0.3 + i * 2.7) * 7 + H) % H;
-    if (Math.sin(t * 1.4 + i * 2.3) > 0.1) c.fillRect(dx, dy, 1.6, 1.6);
+    const dx = (hashCode('dust' + i) % W + Math.round(Math.sin(t + i) * 2) * 5 + W) % W;
+    const dy = (hashCode('dusty' + i) % H + Math.round(Math.cos(t + i * 2) * 2) * 5 + H) % H;
+    if ((Math.floor(t * 2) + i) % 3 !== 0) c.fillRect(dx, dy, 2.5, 2.5);
   }
 
   c.setTransform(1, 0, 0, 1, 0, 0);
