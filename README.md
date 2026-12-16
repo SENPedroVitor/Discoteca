@@ -58,3 +58,6 @@ O palco usa uma grade nativa de 320×200 pixels. A mesa em três quartos, os alt
 o aparelho são desenhados uma vez por formato. O rótulo, a agulha e os indicadores
 acompanham a reprodução. Somente novas faixas sem imagem recebem uma capa gerada;
 capas originais e discos já salvos no navegador são preservados.
+
+O tampo é contínuo, com as caixas separadas da vitrola e uma parede lisa ao fundo.
+A revisão da cena e da animação em ¾ foi feita por **Quarta-feira**.
