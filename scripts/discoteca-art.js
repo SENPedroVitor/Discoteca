@@ -53,7 +53,12 @@ const DiscotecaArt = (() => {
 
   // Parallel projection with an eye above and to the right of the front fascia.
   // x is cabinet width, y is depth towards the listener, z is height off the table.
-  const project = (x,y,z=0) => [87+x-.40*y, 91+.155*x+.54*y-z];
+  const world = (x,y,z=0) => [87+x-.40*y, 91+.155*x+.54*y-z];
+  let cabinet = false;
+  const project = (x,y,z=0) => {
+    const [u,v]=world(x,y,z);
+    return cabinet ? [164+(u-164)*.64, 130+(v-130)*.74] : [u,v];
+  };
   function poly(p,points,color) {
     const lo=Math.floor(Math.min(...points.map(v=>v[1]))), hi=Math.ceil(Math.max(...points.map(v=>v[1])));
     for(let y=lo;y<hi;y++){
@@ -90,35 +95,20 @@ const DiscotecaArt = (() => {
   }
   function background(p){
     const {rect,line,disk,oval,bevel}=p;
-    rect(0,0,320,200,'#241e2e');
-    for(let y=2;y<100;y+=14){
-      rect(0,y,320,13,y%3?'#3a2934':'#412e35');
-      rect(0,y+12,320,1,'#4a323b');
-    }
-    // Janela fria, vista ao fundo; moldura grossa e luzes distantes.
-    bevel(214,5,91,70,'#886250','#201f36','#120f23');
-    rect(221,11,77,55,'#272f4e');rect(223,31,73,33,'#353b62');
-    disk(278,24,8,'#c7cee0');disk(282,21,8,'#272f4e');
-    for(let i=0;i<18;i++){
-      const x=223+i*4,y=50+(i*7)%11;
-      rect(x,y,4,17,'#161b36');
-      if(i%3===0) rect(x+1,y+2,1,1,'#ba886e');
-    }
-    rect(256,11,3,55,'#18192c');rect(221,41,77,2,'#1d1c31');
-    rect(214,67,92,3,'#a16d52');rect(213,70,95,4,'#281e2d');
-    // Bancada: veios correm no mesmo eixo do aparelho, não como fundo plano.
-    rect(0,80,320,120,'#683c36');
-    for(let y=-16;y<220;y+=21){
-      line(-14,y+67,332,y+121,'#3c2631',2);
-      line(-14,y+69,332,y+123,'#91523b');
-      for(let i=0;i<18;i++){
-        const x=(i*67+y*13+800)%330,h=y+71+i%15+x*.155;
-        line(x,h,x+9+i%21,h+2,'#5b3232');
-      }
-    }
-    for(let y=80;y<200;y++){
-      rect(0,y,Math.max(0,224-Math.floor((y-80)*.53)),1,'#ff9a2713');
-      rect(250-(y-80)/4,y,180,1,'#24204050');
+    // A parede não recebe nenhuma linha que pertença ao tampo.
+    rect(0,0,320,200,'#332c35');
+    for(let y=0;y<76;y++)
+      rect(0,y,320,1,['#302932','#312a33','#322b34','#332c35'][Math.floor(y/19)]);
+    // Tampo inteiro, com contorno e testeira saindo pelo lado direito do enquadramento.
+    poly(p,[[-24,166],[337,222],[337,235],[-24,179]],'#4c2b2c');
+    poly(p,[[-24,165],[337,221],[337,225],[-24,169]],'#a66a46');
+    poly(p,[[-24,63],[385,126],[337,221],[-72,158]],'#784833');
+    // Veios baixos em contraste, interrompidos antes da borda frontal.
+    const grain = ['#714232','#80503a','#855239'];
+    for(let i=0;i<78;i++){
+      const x=(i*73)%356-16, y=74+x*.155+(i*29)%85;
+      const w=5+(i*11)%43;
+      line(x,y,x+w,y+w*.155,grain[i%3]);
     }
     // Abajur, cúpula plissada e haste de latão.
     oval(34,113,23,9,'#352533');oval(31,110,20,8,'#6a3e38');oval(31,108,18,7,'#b56f40');
@@ -149,7 +139,8 @@ const DiscotecaArt = (() => {
     const canvas=surface(320,200),p=pixels(canvas);
     const {rect,oval,disk,line}=p;
     background(p);
-    speaker(p,3,53,33,22,44); speaker(p,219,60,32,24,48);
+    speaker(p,-10,50,30,20,38); speaker(p,211,61,30,21,43);
+    cabinet=true;
     plane(p,11,7,204,138,0,'#2d1b296e');
     box(p,18,12,190,124,4,6,['#342631','#1f1725','#191321']);
     box(p,11,7,202,126,26,24,cd?['#a4a6bb','#626479','#414156']:['#d09356','#8c4a34','#57333b']);
@@ -173,12 +164,13 @@ const DiscotecaArt = (() => {
     for(const x of [153,170,187]) face(p,x,133,10,20,11,'#402c36');
     for(const x of [158,175,192]){const [u,v]=project(x,133,15);disk(u,v,5,'#322331');disk(u,v-1,4,'#f5cc90');rect(u,v-5,1,4,'#73504c');}
 
+    cabinet=false;
     // Café na frente e à esquerda, com pires e asa à vista.
-    oval(32,171,24,9,'#3c2731');oval(29,169,21,8,'#a76446');oval(29,167,20,7,'#ffd693');
-    oval(47,155,8,6,'#efba7e');oval(47,155,5,3,'#623839');
-    poly(p,[[13,151],[43,151],[40,164],[36,168],[22,169],[17,164]],'#db965d');
-    rect(17,155,7,8,'#f2b978');oval(28,150,16,7,'#ffe7a7');oval(28,150,13,5,'#69362e');
-    oval(29,151,11,4,'#321f2c');rect(22,149,8,1,'#b77850');
+    oval(32,158,24,9,'#3c2731');oval(29,156,21,8,'#a76446');oval(29,154,20,7,'#ffd693');
+    oval(47,142,8,6,'#efba7e');oval(47,142,5,3,'#623839');
+    poly(p,[[13,138],[43,138],[40,151],[36,155],[22,156],[17,151]],'#db965d');
+    rect(17,142,7,8,'#f2b978');oval(28,137,16,7,'#ffe7a7');oval(28,137,13,5,'#69362e');
+    oval(29,138,11,4,'#321f2c');rect(22,136,8,1,'#b77850');
     return canvas;
   }
 
@@ -187,17 +179,20 @@ const DiscotecaArt = (() => {
     const cache=new Map();
     const x=95,y=67,z=31;
     function base(cd){
+      cabinet=true;
       const b=surface(320,200), q=pixels(b),pal=cd?
         ['#4b475f','#e4e5e4','#adbcd0','#c7ccde','#9fadc3']:
         ['#171421','#6f5460','#201f31','#353046','#232234'];
       circle(q,x,y,55,z-1,pal[0]);circle(q,x,y,53,z,pal[1]);circle(q,x,y,52,z,pal[2]);
       for(let r=50;r>=24;r-=4){circle(q,x,y,r,z,pal[3]);circle(q,x,y,r-1.2,z,pal[4]);}
+      cabinet=false;
       return b;
     }
     return ({cd,playing,loaded,progress,angle,image,tick})=>{
       if(!cache.has(cd))cache.set(cd,[chassis(cd),base(cd)]);
       const [room,plate]=cache.get(cd);
       ctx.drawImage(room,0,0);ctx.drawImage(plate,0,0);
+      cabinet=true;
       const prism=['#ab8cc6','#b3a0dc','#b0bdea','#a0d4df','#bee5cf','#f4e3ab','#f1c9ae'];
       if(cd) for(let j=0;j<prism.length;j++)
         for(const a of [angle,angle+Math.PI])ray(p,x,y,50,z,a+j*.12,a+(j+1)*.12,prism[j]+'c8');
@@ -212,7 +207,7 @@ const DiscotecaArt = (() => {
       const label = (image || idleLabel);
       if(label){
         ctx.save();
-        ctx.setTransform(1,.155,-.4,.54,cx,cy);
+        ctx.setTransform(.64,.155*.74,-.4*.64,.54*.74,cx,cy);
         ctx.beginPath();ctx.arc(0,0,16,0,tau);ctx.clip();
         ctx.rotate(angle);
         const w=label.naturalWidth||label.width, h=label.naturalHeight||label.height;
@@ -240,8 +235,9 @@ const DiscotecaArt = (() => {
         const lit = playing && (i%6)<3+Math.round(2*Math.sin(tick*.95+Math.floor(i/6)));
         rect(a,b,3,5,lit?(i%6===4?'#f68442':'#f5c265'):'#573037');
       }
+      cabinet=false;
       for(let i=0;i<3;i++)for(let j=0;j<9;j++)
-        rect(21+i*6+Math.round(2*Math.sin(tick*.38+i+j*.4)),143-j,2,1,j<4?'#ffe6b2aa':'#ffe6b244');
+        rect(21+i*6+Math.round(2*Math.sin(tick*.38+i+j*.4)),130-j,2,1,j<4?'#ffe6b2aa':'#ffe6b244');
     };
   }
   function ovalPin(p,x,y){
