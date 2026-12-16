@@ -1232,20 +1232,51 @@ function drawStage(now) {
   c.beginPath(); c.arc(pivotX, pivotY, 10, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#8a5a33';
   c.beginPath(); c.arc(pivotX, pivotY, 6, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = '#d8bd93';
-  c.lineWidth = 3;
+  // contrapeso atrás do pivô
+  const cwX = pivotX + Math.sin(angle) * 15;
+  const cwY = pivotY - Math.cos(angle) * 13;
+  c.strokeStyle = '#8a5a33';
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(pivotX, pivotY);
+  c.lineTo(cwX, cwY);
+  c.stroke();
+  c.fillStyle = '#2b1a0c';
+  c.beginPath(); c.arc(cwX, cwY, 7, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#4a2c17';
+  c.beginPath(); c.arc(cwX - 2, cwY - 2, 3, 0, Math.PI * 2); c.fill();
+  // braço
+  c.strokeStyle = 'rgba(0,0,0,0.4)';
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(pivotX + 2, pivotY + 3);
+  c.lineTo(needleX + 2, needleY + 3);
+  c.stroke();
+  c.strokeStyle = '#e8d5ae';
+  c.lineWidth = 4;
   c.beginPath();
   c.moveTo(pivotX, pivotY);
   c.lineTo(needleX, needleY);
   c.stroke();
   c.lineWidth = 1;
-  // Cápsula da agulha
+  // Cápsula + agulha pousada no sulco
   c.save();
   c.translate(needleX, needleY);
   c.rotate(angle - 0.5);
+  c.fillStyle = 'rgba(0,0,0,0.45)';
+  c.fillRect(-5, -1, 19, 8);
   c.fillStyle = '#b5502f';
-  c.fillRect(-3, -2, 12, 5);
+  c.fillRect(-7, -4, 19, 8);
+  c.fillStyle = '#d96f45';
+  c.fillRect(-7, -4, 19, 3);
+  c.fillStyle = '#f7ecd4';
+  c.fillRect(9, -3, 3, 6);
   c.restore();
+  // ponta da agulha brilhando no vinil
+  c.fillStyle = '#ffffff';
+  c.fillRect(needleX - 1.5, needleY - 1.5, 3, 3);
+  c.fillStyle = '#ffb84d';
+  c.fillRect(needleX - 0.5, needleY - 0.5, 1.6, 1.6);
   }
 
   // Botões e luzinha do aparelho
