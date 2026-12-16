@@ -559,6 +559,47 @@ async function youtubeMetadata(videoId) {
   };
 }
 
+async function importYouTubeIds(ids, collect = false, onProgress = null) {
+  const byVideo = new Map(state.tracks.filter(t => t.videoId).map(t => [t.videoId, t]));
+  let added = 0, skipped = 0, failed = 0;
+  const synced = [];
+  for (const id of ids) {
+    const existing = byVideo.get(id);
+    if (existing) {
+      skipped++;
+      if (collect && !existing.collectedAt) {
+        existing.collectedAt = new Date().toISOString();
+        await dbPut('tracks', existing);
+      }
+      if (collect) synced.push(existing);
+      continue;
+    }
+    try {
+      const meta = await youtubeMetadata(id);
+      const track = {
+        id: 'yt-' + id,
+        name: meta.name,
+        artist: meta.artist,
+        source: 'youtube',
+        videoId: id,
+        coverUrl: meta.coverUrl,
+        coverBlob: null,
+        audioBlob: null,
+        collectedAt: collect ? new Date().toISOString() : null,
+        playCount: collect ? 1 : 0,
+        addedAt: new Date().toISOString()
+      };
+      await dbPut('tracks', track);
+      state.tracks.push(track);
+      byVideo.set(id, track);
+      added++;
+      if (collect) synced.push(track);
+      if (onProgress) onProgress(added);
+    } catch { failed++; }
+  }
+  return { added, skipped, failed, synced };
+}
+
 async function importYouTubeLink() {
   const input = $('input-yt-link');
   const { list, video } = parseYouTubeLink(input.value);
@@ -571,34 +612,10 @@ async function importYouTubeLink() {
   btn.textContent = 'Importando…';
   try {
     const ids = list ? await playlistVideoIds(list) : [video];
-    const known = new Set(state.tracks.filter(t => t.videoId).map(t => t.videoId));
-    const fresh = ids.filter(id => !known.has(id));
-    let added = 0, failed = 0;
-    for (const id of fresh) {
-      try {
-        const meta = await youtubeMetadata(id);
-        const track = {
-          id: 'yt-' + id,
-          name: meta.name,
-          artist: meta.artist,
-          source: 'youtube',
-          videoId: id,
-          coverUrl: meta.coverUrl,
-          coverBlob: null,
-          audioBlob: null,
-          collectedAt: null,
-          playCount: 0,
-          addedAt: new Date().toISOString()
-        };
-        await dbPut('tracks', track);
-        state.tracks.push(track);
-        added++;
-        btn.textContent = `Importando ${added}/${fresh.length}…`;
-      } catch { failed++; }
-    }
+    const { added, skipped, failed } = await importYouTubeIds(ids, false,
+      n => { btn.textContent = `Importando ${n}/${ids.length}…`; });
     renderAll();
     input.value = '';
-    const skipped = ids.length - fresh.length;
     toast(`💿 ${added} faixa(s) na caixa` +
       (skipped ? `, ${skipped} já estavam` : '') +
       (failed ? `, ${failed} não deu pra ler` : '') + '.');
@@ -608,6 +625,95 @@ async function importYouTubeLink() {
     btn.disabled = false;
     btn.textContent = 'Importar';
   }
+}
+
+/* =========================================================================
+   5c. DIÁRIO DA SESSÃO — anotar o que ouviu e sincronizar com a estante
+   ========================================================================= */
+async function saveSessionNote() {
+  const record = state.sessions.find(s => s.id === state.lastSessionId);
+  const note = $('input-session-note').value.trim();
+  if (!record || !note) { toast('Escreve o que você ouviu primeiro.'); return; }
+  const btn = $('btn-save-note');
+  btn.disabled = true;
+  btn.textContent = 'Sincronizando…';
+  try {
+    const urls = note.match(/https?:\/\/[^\s]+/g) || [];
+    const lines = note.split('\n').map(l => l.trim())
+      .filter(l => l && !/^https?:\/\//.test(l));
+    const heard = [];
+
+    for (const url of urls) {
+      const { list, video } = parseYouTubeLink(url);
+      if (!list && !video) continue;
+      const ids = list ? await playlistVideoIds(list) : [video];
+      const { synced } = await importYouTubeIds(ids, true);
+      heard.push(...synced.map(t => t.id));
+    }
+
+    for (const line of lines) {
+      const [left, ...rest] = line.split(' - ');
+      const artist = rest.length ? left.trim() : '';
+      const name = rest.length ? rest.join(' - ').trim() : line;
+      const dupe = state.tracks.find(t =>
+        t.name.toLowerCase() === name.toLowerCase() &&
+        (t.artist || '').toLowerCase() === artist.toLowerCase());
+      if (dupe) {
+        if (!dupe.collectedAt) {
+          dupe.collectedAt = new Date().toISOString();
+          await dbPut('tracks', dupe);
+        }
+        heard.push(dupe.id);
+        continue;
+      }
+      const track = {
+        id: uid(),
+        name,
+        artist,
+        source: 'manual',
+        coverBlob: await generateCoverBlob(name),
+        audioBlob: null,
+        collectedAt: new Date().toISOString(),
+        playCount: 1,
+        addedAt: new Date().toISOString()
+      };
+      await dbPut('tracks', track);
+      state.tracks.push(track);
+      heard.push(track.id);
+    }
+
+    record.note = note;
+    record.heardIds = [...new Set([...(record.heardIds || []), ...heard])];
+    record.collectedIds = [...new Set([...record.collectedIds, ...heard])];
+    await dbPut('sessions', record);
+    renderAll();
+    btn.textContent = 'Salvo e sincronizado ✓';
+    toast(`📓 Diário salvo: ${heard.length} disco(s) sincronizado(s) na estante.`);
+  } catch (err) {
+    toast('Não consegui sincronizar: ' + err.message);
+    btn.disabled = false;
+    btn.textContent = 'Salvar no diário e sincronizar';
+  }
+}
+
+function renderDiary() {
+  const list = $('diary-list');
+  const sessions = [...state.sessions].reverse();
+  if (!sessions.length) {
+    list.innerHTML = '<div class="empty-note">Nenhuma sessão ainda. A primeira página do diário te espera.</div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s => {
+    const when = new Date(s.startedAt).toLocaleString('pt-BR',
+      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const mins = Math.floor(s.focusedSeconds / 60);
+    const discs = (s.collectedIds || []).length;
+    return `<div class="diary-entry">
+      <div class="diary-when">${when} · ${mins}min de foco${s.completed ? ' · sessão completa' : ''}</div>
+      ${s.note ? `<div class="diary-note">${escapeHtml(s.note)}</div>` : ''}
+      <div class="diary-meta">💿 ${discs} disco(s) nessa sessão</div>
+    </div>`;
+  }).join('');
 }
 
 /* =========================================================================
@@ -860,6 +966,11 @@ async function finishSession(completed) {
 }
 
 function showSummary(record) {
+  state.lastSessionId = record.id;
+  $('input-session-note').value = record.note || '';
+  const saveBtn = $('btn-save-note');
+  saveBtn.disabled = false;
+  saveBtn.textContent = 'Salvar no diário e sincronizar';
   $('summary-title').textContent = record.completed ? 'Sessão concluída! 💿' : 'Sessão encerrada';
   const collected = record.collectedIds
     .map(id => state.tracks.find(t => t.id === id))
@@ -1171,6 +1282,8 @@ $('nav-turntable').addEventListener('click', () => showView('turntable'));
 $('nav-shelf').addEventListener('click', () => showView('shelf'));
 $('nav-crate').addEventListener('click', () => $('modal-crate').classList.remove('hidden'));
 $('btn-import-yt').addEventListener('click', importYouTubeLink);
+$('btn-save-note').addEventListener('click', saveSessionNote);
+$('nav-diary').addEventListener('click', () => { renderDiary(); $('modal-diary').classList.remove('hidden'); });
 $('input-yt-link').addEventListener('keydown', e => { if (e.key === 'Enter') importYouTubeLink(); });
 $('btn-summary-shelf').addEventListener('click', () => {
   $('modal-summary').classList.add('hidden');

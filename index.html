@@ -21,6 +21,7 @@
       <button class="px-btn small active" id="nav-turntable">Toca-discos</button>
       <button class="px-btn small" id="nav-shelf">Estante</button>
       <button class="px-btn small" id="nav-crate">Caixa</button>
+      <button class="px-btn small" id="nav-diary">Diário</button>
     </nav>
     <div class="stats" id="stats-bar">
       <span class="stat" title="Discos na coleção">💿 <strong id="stat-records">0</strong></span>
@@ -173,6 +174,12 @@
         <button class="px-btn small" data-close="modal-summary">✕</button>
       </div>
       <div id="summary-body"></div>
+      <div class="session-journal">
+        <label for="input-session-note">O que você ouviu nessa sessão?</label>
+        <textarea id="input-session-note" rows="3"
+          placeholder="Cole o link da playlist do YouTube Music, ou escreva as músicas, uma por linha (ex.: Miles Davis - Kind of Blue). Sincroniza com a estante automaticamente."></textarea>
+        <button class="px-btn" id="btn-save-note">Salvar no diário e sincronizar</button>
+      </div>
       <div class="modal-actions">
         <button class="px-btn primary" id="btn-summary-shelf">Ver minha estante</button>
       </div>
@@ -184,6 +191,17 @@
   <footer class="footer">
     <span>Discoteca · jogo pessoal de foco · seus discos moram no seu navegador</span>
   </footer>
+
+  <!-- Diário de sessões -->
+  <div class="overlay hidden" id="modal-diary">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Diário de sessões</h2>
+        <button class="px-btn small" data-close="modal-diary">✕</button>
+      </div>
+      <div id="diary-list"></div>
+    </div>
+  </div>
 
   <div id="yt-host" aria-hidden="true"></div>
   <script src="scripts/discoteca.js"></script>

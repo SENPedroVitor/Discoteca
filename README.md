@@ -25,6 +25,10 @@ as músicas que você ouviu enquanto estudava ou trabalhava.
    relógio juntos.
 5. Fora da sessão, ouvir é livre (clique em ▶ na caixa ou num disco da estante) —
    mas só conta pra coleção o que toca até o fim focando.
+6. **Diário da sessão:** ao terminar, anote o que você ouviu — cole o link da
+   playlist do YouTube Music ou escreva as músicas, uma por linha
+   (`Artista - Música`). Salvar sincroniza tudo com a estante automaticamente.
+   O botão **Diário** no topo guarda o histórico de sessões.
 
 A estante, os minutos de foco e as sessões ficam salvos no seu navegador
 (IndexedDB). Nada sai do seu computador — os áudios que você adiciona também não.
