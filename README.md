@@ -21,6 +21,9 @@ as músicas que você ouviu enquanto estudava ou trabalhava.
 2. **Escolha a duração** (25, 50, 90 min ou outro valor) e inicie a sessão.
 3. As faixas da caixa tocam em sequência no toca-discos. **Terminou de tocar
    durante a sessão = disco conquistado** e vai pra estante com a data.
+   Sessão de **25 minutos ou mais rende disco de vinil**; sessão mais curta
+   rende **CD** (o aparelho vira CD player e a caixinha de acrílico vai pra
+   estante do lado dos vinis).
 4. Pular uma faixa devolve ela pra caixa sem coletar. Pausar pausa a música e o
    relógio juntos.
 5. Fora da sessão, ouvir é livre (clique em ▶ na caixa ou num disco da estante) —

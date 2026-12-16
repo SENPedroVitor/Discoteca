@@ -350,7 +350,11 @@ const shelfTracks = () => state.tracks.filter(t => t.collectedAt)
   .sort((a, b) => new Date(a.collectedAt) - new Date(b.collectedAt));
 
 function renderStats() {
-  $('stat-records').textContent = shelfTracks().length;
+  const shelf = shelfTracks();
+  $('stat-records').textContent = shelf.length;
+  const cds = shelf.filter(t => t.format === 'cd').length;
+  $('stat-records').parentElement.title =
+    `${shelf.length - cds} vinil(is) e ${cds} CD(s) na coleção`;
   const focusedSec = state.sessions.reduce((sum, s) => sum + (s.focusedSeconds || 0), 0);
   $('stat-minutes').textContent = Math.round(focusedSec / 60);
   $('stat-sessions').textContent = state.sessions.filter(s => s.completed).length;
@@ -419,7 +423,7 @@ function renderShelf(newTrackId = null) {
 
     inRow.forEach(track => {
       const el = document.createElement('div');
-      el.className = 'record' + (track.id === newTrackId ? ' new' : '');
+      el.className = 'record' + (track.format === 'cd' ? ' cd' : '') + (track.id === newTrackId ? ' new' : '');
       el.title = `${track.name} — ${track.artist || ''}`;
       const lean = ((hashCode(track.id) % 5) - 2) * 0.55;
       el.style.setProperty('--lean', lean + 'deg');
@@ -559,7 +563,7 @@ async function youtubeMetadata(videoId) {
   };
 }
 
-async function importYouTubeIds(ids, collect = false, onProgress = null) {
+async function importYouTubeIds(ids, collect = false, onProgress = null, format = 'vinyl') {
   const byVideo = new Map(state.tracks.filter(t => t.videoId).map(t => [t.videoId, t]));
   let added = 0, skipped = 0, failed = 0;
   const synced = [];
@@ -569,6 +573,7 @@ async function importYouTubeIds(ids, collect = false, onProgress = null) {
       skipped++;
       if (collect && !existing.collectedAt) {
         existing.collectedAt = new Date().toISOString();
+        existing.format = format;
         await dbPut('tracks', existing);
       }
       if (collect) synced.push(existing);
@@ -586,6 +591,7 @@ async function importYouTubeIds(ids, collect = false, onProgress = null) {
         coverBlob: null,
         audioBlob: null,
         collectedAt: collect ? new Date().toISOString() : null,
+        format: collect ? format : null,
         playCount: collect ? 1 : 0,
         addedAt: new Date().toISOString()
       };
@@ -647,7 +653,7 @@ async function saveSessionNote() {
       const { list, video } = parseYouTubeLink(url);
       if (!list && !video) continue;
       const ids = list ? await playlistVideoIds(list) : [video];
-      const { synced } = await importYouTubeIds(ids, true);
+      const { synced } = await importYouTubeIds(ids, true, null, formatForMinutes(record.plannedMinutes));
       heard.push(...synced.map(t => t.id));
     }
 
@@ -661,6 +667,7 @@ async function saveSessionNote() {
       if (dupe) {
         if (!dupe.collectedAt) {
           dupe.collectedAt = new Date().toISOString();
+          dupe.format = formatForMinutes(record.plannedMinutes);
           await dbPut('tracks', dupe);
         }
         heard.push(dupe.id);
@@ -671,6 +678,7 @@ async function saveSessionNote() {
         name,
         artist,
         source: 'manual',
+        format: formatForMinutes(record.plannedMinutes),
         coverBlob: await generateCoverBlob(name),
         audioBlob: null,
         collectedAt: new Date().toISOString(),
@@ -831,10 +839,11 @@ async function handleTrackEnded() {
 
   if (wasSession && !track.collectedAt) {
     track.collectedAt = new Date().toISOString();
+    track.format = state.session.format || 'vinyl';
     state.session.collectedIds.push(track.id);
     await dbPut('tracks', track);
     renderAll(track.id);
-    toast(`💿 Novo disco na estante: ${track.name}!`);
+    toast(`${track.format === 'cd' ? '📀' : '💿'} Novo ${formatName(track.format)} na estante: ${track.name}!`);
   } else {
     await dbPut('tracks', track);
     renderAll();
@@ -878,6 +887,13 @@ function setSessionUI(running) {
   $('timer-display').classList.toggle('running', running);
 }
 
+function formatForMinutes(minutes) {
+  return minutes >= 25 ? 'vinyl' : 'cd';
+}
+function formatName(format) {
+  return format === 'cd' ? 'CD' : 'disco de vinil';
+}
+
 function startSession() {
   const crate = crateTracks();
   if (!crate.length) {
@@ -888,6 +904,7 @@ function startSession() {
   const minutes = state.selectedMinutes;
   state.session = {
     plannedMinutes: minutes,
+    format: formatForMinutes(minutes),
     startedAt: Date.now(),
     endsAt: Date.now() + minutes * 60000,
     remainingMs: minutes * 60000,
@@ -896,7 +913,9 @@ function startSession() {
     queue: crate.map(t => t.id)
   };
   setSessionUI(true);
-  $('session-hint').innerHTML = 'Foco! Cada faixa que terminar vira disco. Pular devolve a faixa pra caixa.';
+  $('session-hint').innerHTML = state.session.format === 'cd'
+    ? 'Sessão curta: cada faixa que terminar vira <strong>CD</strong> na estante. Sessão de 25min ou mais rende vinil.'
+    : 'Foco! Cada faixa que terminar vira <strong>disco de vinil</strong>. Pular devolve a faixa pra caixa.';
   playNextInQueue();
   tickTimer();
 }
@@ -1096,13 +1115,17 @@ function drawStage(now) {
   drawSpeaker(c, 14, 52, 46, 96, pulse);
   drawSpeaker(c, 260, 52, 46, 96, pulse);
 
-  // Plinto de madeira do toca-discos
+  const sceneFormat = (state.session && state.session.format) ||
+    (state.player && state.player.track.format) || 'vinyl';
+  const isCd = sceneFormat === 'cd';
+
+  // Plinto de madeira do toca-discos (ou bandeja do CD player)
   const px = 78, py = 22, pw = 164, ph = 156;
   c.fillStyle = 'rgba(0,0,0,0.45)';
   c.fillRect(px + 5, py + 7, pw, ph);
-  c.fillStyle = '#6b4226';
+  c.fillStyle = isCd ? '#3a3a40' : '#6b4226';
   c.fillRect(px, py, pw, ph);
-  c.fillStyle = '#7d4f2c';
+  c.fillStyle = isCd ? '#4a4a52' : '#7d4f2c';
   c.fillRect(px, py, pw, 6);
   c.fillRect(px, py, 6, ph);
   c.fillStyle = 'rgba(0,0,0,0.18)';
@@ -1114,12 +1137,31 @@ function drawStage(now) {
 
   // Prato + vinil (de cima, limpo, só o disco)
   const vx = 152, vy = 100, vr = 64;
-  c.fillStyle = '#241610';
+  c.fillStyle = isCd ? '#232328' : '#241610';
   c.beginPath(); c.arc(vx, vy, vr + 5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#17100b';
+  c.fillStyle = isCd ? '#c9ccd4' : '#17100b';
   c.beginPath(); c.arc(vx, vy, vr, 0, Math.PI * 2); c.fill();
+  if (isCd) {
+    // reflexo arco-íris do CD girando
+    const rainbow = ['rgba(255,90,90,.35)', 'rgba(255,190,80,.35)',
+      'rgba(120,220,120,.35)', 'rgba(90,160,255,.35)', 'rgba(190,120,255,.35)'];
+    c.save();
+    c.translate(vx, vy);
+    c.rotate(vinylAngle * 1.6);
+    rainbow.forEach((color, i) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.arc(0, 0, vr, i * 0.42, i * 0.42 + 0.3);
+      c.closePath(); c.fill();
+    });
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    c.beginPath(); c.arc(vx, vy, vr, 0, Math.PI * 2);
+    c.arc(vx, vy, vr - 4, 0, Math.PI * 2, true); c.fill();
+  }
   // Sulcos
-  c.strokeStyle = 'rgba(216,189,147,0.14)';
+  c.strokeStyle = isCd ? 'rgba(90,95,110,0.35)' : 'rgba(216,189,147,0.14)';
   [58, 52, 46, 40, 34].forEach(r => {
     c.beginPath(); c.arc(vx, vy, r, 0, Math.PI * 2); c.stroke();
   });
@@ -1140,7 +1182,7 @@ function drawStage(now) {
   c.restore();
 
   // Rótulo central: a capa do disco girando junto
-  const labelR = 21;
+  const labelR = isCd ? 15 : 21;
   c.save();
   c.translate(vx, vy);
   c.rotate(vinylAngle);
@@ -1161,12 +1203,13 @@ function drawStage(now) {
   c.strokeStyle = 'rgba(0,0,0,0.5)';
   c.beginPath(); c.arc(vx, vy, labelR, 0, Math.PI * 2); c.stroke();
   // Pino central
-  c.fillStyle = '#d8bd93';
-  c.beginPath(); c.arc(vx, vy, 3, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#8a5a33';
-  c.beginPath(); c.arc(vx, vy, 1.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = isCd ? '#2b1c10' : '#d8bd93';
+  c.beginPath(); c.arc(vx, vy, isCd ? 7 : 3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = isCd ? '#e8eaf0' : '#8a5a33';
+  c.beginPath(); c.arc(vx, vy, isCd ? 3.4 : 1.4, 0, Math.PI * 2); c.fill();
 
-  // Braço do toca-discos
+  // Braço do toca-discos (CD player não tem)
+  if (!isCd) {
   const { current, duration } = playerTimes();
   const progress = duration ? current / duration : 0;
   const pivotX = px + pw - 20, pivotY = py + 20;
@@ -1203,6 +1246,7 @@ function drawStage(now) {
   c.fillStyle = '#b5502f';
   c.fillRect(-3, -2, 12, 5);
   c.restore();
+  }
 
   // Botões e luzinha do aparelho
   c.fillStyle = '#2b1a0c';
@@ -1216,7 +1260,7 @@ function drawStage(now) {
   c.fillStyle = 'rgba(247,236,212,0.75)';
   c.font = 'bold 7px monospace';
   c.textAlign = 'left';
-  c.fillText('33', px + 12, py + 16);
+  c.fillText(isCd ? 'CD' : '33', px + 12, py + 16);
 
   // Xícara de café do lado, com fumacinha
   const cupX = 40, cupY = 172;
