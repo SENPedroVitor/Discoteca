@@ -12,7 +12,10 @@ as músicas que você ouviu enquanto estudava ou trabalhava.
 
 ## Como jogar
 
-1. **Adicione faixas à caixa** — nome do disco, artista, arquivo de áudio
+1. **Adicione faixas à caixa** — cole o link de uma playlist ou música do
+   **YouTube Music** no botão Caixa e ela importa nome, artista e capa de cada
+   faixa automaticamente (toca pelo player oficial do YouTube, sem baixar nada).
+   Ou adicione manualmente: nome do disco, artista, arquivo de áudio
    (MP3/OGG/WAV) e a capa original. Sem capa? Uma capa pixel art é gerada pra você.
    Já vem com 3 faixas demo lo-fi geradas no navegador pra primeira sessão.
 2. **Escolha a duração** (25, 50, 90 min ou outro valor) e inicie a sessão.

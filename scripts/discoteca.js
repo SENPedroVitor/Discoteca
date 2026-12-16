@@ -320,6 +320,7 @@ const state = {
 };
 
 function coverURL(track) {
+  if (track.coverUrl) return track.coverUrl;
   if (!track.coverBlob) return '';
   if (!state.coverURLs.has(track.id)) {
     state.coverURLs.set(track.id, URL.createObjectURL(track.coverBlob));
@@ -461,8 +462,156 @@ function renderAll(newTrackId = null) {
   renderShelf(newTrackId);
 }
 
+
 /* =========================================================================
-   6. PLAYER (arquivo do usuário ou demo procedural)
+   5b. YOUTUBE MUSIC — importar por link e tocar pelo player oficial
+   ========================================================================= */
+let ytPlayer = null;
+let ytState = -1;
+let ytApiPromise = null;
+
+function loadYouTubeApi() {
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve, reject) => {
+    if (window.YT && window.YT.Player) { resolve(); return; }
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => reject(new Error('sem rede pro YouTube'));
+    document.head.appendChild(tag);
+    setTimeout(() => reject(new Error('YouTube demorou pra responder')), 15000);
+  });
+  return ytApiPromise;
+}
+
+async function ensureYtPlayer() {
+  await loadYouTubeApi();
+  if (ytPlayer) return ytPlayer;
+  await new Promise(resolve => {
+    ytPlayer = new YT.Player('yt-host', {
+      width: '200', height: '113',
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, modestbranding: 1, rel: 0 },
+      events: {
+        onReady: () => resolve(),
+        onStateChange: e => {
+          ytState = e.data;
+          if (e.data === YT.PlayerState.ENDED &&
+              state.player && state.player.kind === 'youtube') {
+            handleTrackEnded();
+          }
+        },
+        onError: e => {
+          if (!state.player || state.player.kind !== 'youtube') return;
+          const name = state.player.track.name;
+          toast(`"${name}" bloqueia o player embutido do YouTube, pulando…`);
+          if (state.session && state.player.mode === 'session') {
+            state.player = null;
+            playNextInQueue();
+          } else {
+            stopPlayer();
+          }
+        }
+      }
+    });
+  });
+  return ytPlayer;
+}
+
+function parseYouTubeLink(link) {
+  try {
+    const url = new URL(link.trim());
+    const list = url.searchParams.get('list');
+    let video = url.searchParams.get('v');
+    if (!video && url.hostname.includes('youtu.be')) {
+      video = url.pathname.slice(1) || null;
+    }
+    if (!video && url.pathname.startsWith('/shorts/')) {
+      video = url.pathname.split('/')[2] || null;
+    }
+    return { list, video };
+  } catch {
+    return { list: null, video: null };
+  }
+}
+
+async function playlistVideoIds(listId) {
+  const player = await ensureYtPlayer();
+  player.cuePlaylist({ list: listId, listType: 'playlist', index: 0 });
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 300));
+    const ids = player.getPlaylist && player.getPlaylist();
+    if (ids && ids.length) return ids;
+  }
+  throw new Error('não consegui ler essa playlist (privada?)');
+}
+
+async function youtubeMetadata(videoId) {
+  const res = await fetch(
+    'https://www.youtube.com/oembed?format=json&url=' +
+    encodeURIComponent('https://www.youtube.com/watch?v=' + videoId));
+  if (!res.ok) throw new Error('oEmbed ' + res.status);
+  const data = await res.json();
+  return {
+    name: data.title || videoId,
+    artist: (data.author_name || '').replace(/ - Topic$/, ''),
+    coverUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+  };
+}
+
+async function importYouTubeLink() {
+  const input = $('input-yt-link');
+  const { list, video } = parseYouTubeLink(input.value);
+  if (!list && !video) {
+    toast('Esse link não parece do YouTube Music. Cola o link da playlist ou da música.');
+    return;
+  }
+  const btn = $('btn-import-yt');
+  btn.disabled = true;
+  btn.textContent = 'Importando…';
+  try {
+    const ids = list ? await playlistVideoIds(list) : [video];
+    const known = new Set(state.tracks.filter(t => t.videoId).map(t => t.videoId));
+    const fresh = ids.filter(id => !known.has(id));
+    let added = 0, failed = 0;
+    for (const id of fresh) {
+      try {
+        const meta = await youtubeMetadata(id);
+        const track = {
+          id: 'yt-' + id,
+          name: meta.name,
+          artist: meta.artist,
+          source: 'youtube',
+          videoId: id,
+          coverUrl: meta.coverUrl,
+          coverBlob: null,
+          audioBlob: null,
+          collectedAt: null,
+          playCount: 0,
+          addedAt: new Date().toISOString()
+        };
+        await dbPut('tracks', track);
+        state.tracks.push(track);
+        added++;
+        btn.textContent = `Importando ${added}/${fresh.length}…`;
+      } catch { failed++; }
+    }
+    renderAll();
+    input.value = '';
+    const skipped = ids.length - fresh.length;
+    toast(`💿 ${added} faixa(s) na caixa` +
+      (skipped ? `, ${skipped} já estavam` : '') +
+      (failed ? `, ${failed} não deu pra ler` : '') + '.');
+  } catch (err) {
+    toast('Não consegui importar: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Importar';
+  }
+}
+
+/* =========================================================================
+   6. PLAYER (arquivo do usuário, demo procedural ou YouTube)
    ========================================================================= */
 function stopPlayer() {
   if (!state.player) return;
@@ -473,6 +622,9 @@ function stopPlayer() {
   if (state.player.kind === 'demo' && state.player.procedural) {
     state.player.procedural.stop();
   }
+  if (state.player.kind === 'youtube' && ytPlayer) {
+    try { ytPlayer.stopVideo(); } catch {}
+  }
   state.player = null;
   updateNowPlaying();
   renderCrate();
@@ -480,9 +632,13 @@ function stopPlayer() {
 
 function playTrack(track, mode) {
   stopPlayer();
-  const player = { track, mode, kind: track.source === 'demo' ? 'demo' : 'file' };
+  const player = { track, mode, kind: track.source };
 
-  if (player.kind === 'demo') {
+  if (player.kind === 'youtube') {
+    ensureYtPlayer()
+      .then(p => { if (state.player === player) p.loadVideoById(track.videoId); })
+      .catch(() => toast('Não consegui carregar o player do YouTube.'));
+  } else if (player.kind === 'demo') {
     const config = DEMO_TRACKS.find(d => d.demoId === track.demoId);
     player.procedural = new ProceduralPlayer(config, () => handleTrackEnded());
     player.procedural.start(0);
@@ -504,6 +660,11 @@ function playerTimes() {
   const p = state.player;
   if (!p) return { current: 0, duration: 0 };
   if (p.kind === 'demo') return { current: p.procedural.currentTime, duration: p.procedural.duration };
+  if (p.kind === 'youtube') {
+    try {
+      return { current: ytPlayer.getCurrentTime() || 0, duration: ytPlayer.getDuration() || 0 };
+    } catch { return { current: 0, duration: 0 }; }
+  }
   return { current: p.audio.currentTime || 0, duration: p.audio.duration || 0 };
 }
 
@@ -511,6 +672,7 @@ function playerIsPlaying() {
   const p = state.player;
   if (!p) return false;
   if (p.kind === 'demo') return p.procedural.playing;
+  if (p.kind === 'youtube') return ytState === 1;
   return !p.audio.paused;
 }
 
@@ -518,6 +680,7 @@ function pausePlayer() {
   const p = state.player;
   if (!p) return;
   if (p.kind === 'demo') p.procedural.pause();
+  else if (p.kind === 'youtube') { try { ytPlayer.pauseVideo(); } catch {} }
   else p.audio.pause();
 }
 
@@ -525,6 +688,7 @@ function resumePlayer() {
   const p = state.player;
   if (!p) return;
   if (p.kind === 'demo') p.procedural.resume();
+  else if (p.kind === 'youtube') { try { ytPlayer.playVideo(); } catch {} }
   else p.audio.play().catch(() => {});
 }
 
@@ -1006,6 +1170,8 @@ function showView(name) {
 $('nav-turntable').addEventListener('click', () => showView('turntable'));
 $('nav-shelf').addEventListener('click', () => showView('shelf'));
 $('nav-crate').addEventListener('click', () => $('modal-crate').classList.remove('hidden'));
+$('btn-import-yt').addEventListener('click', importYouTubeLink);
+$('input-yt-link').addEventListener('keydown', e => { if (e.key === 'Enter') importYouTubeLink(); });
 $('btn-summary-shelf').addEventListener('click', () => {
   $('modal-summary').classList.add('hidden');
   showView('shelf');

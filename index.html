@@ -97,6 +97,10 @@
         <button class="px-btn small" data-close="modal-crate">✕</button>
       </div>
       <p class="panel-sub">Faixas esperando uma sessão pra virar disco.</p>
+      <div class="yt-import">
+        <input type="text" id="input-yt-link" placeholder="Cole o link da playlist ou da música do YouTube Music…">
+        <button class="px-btn primary" id="btn-import-yt">Importar</button>
+      </div>
       <div class="crate-list" id="crate-list"></div>
       <div class="modal-actions">
         <button class="px-btn primary" id="btn-add-track">+ Adicionar faixa</button>
@@ -181,6 +185,7 @@
     <span>Discoteca · jogo pessoal de foco · seus discos moram no seu navegador</span>
   </footer>
 
+  <div id="yt-host" aria-hidden="true"></div>
   <script src="scripts/discoteca.js"></script>
 </body>
 </html>
