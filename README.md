@@ -1,0 +1,48 @@
+# Discoteca 💿
+
+Jogo pessoal de foco inspirado no método Pomodoro, com todo o visual em pixel art:
+uma casa antiga, luz amarela, um toca-discos visto de cima e uma estante de
+madeira esperando encher. A tela do pomodoro é só o toca-discos; a estante só
+aparece depois que a sessão termina.
+
+Quando você inicia uma sessão de foco, um disco começa a girar no toca-discos e a
+música toca enquanto você trabalha. **Cada faixa que tocar até o fim durante a
+sessão vira um disco na sua coleção** — com o tempo, a estante vai enchendo com
+as músicas que você ouviu enquanto estudava ou trabalhava.
+
+## Como jogar
+
+1. **Adicione faixas à caixa** — nome do disco, artista, arquivo de áudio
+   (MP3/OGG/WAV) e a capa original. Sem capa? Uma capa pixel art é gerada pra você.
+   Já vem com 3 faixas demo lo-fi geradas no navegador pra primeira sessão.
+2. **Escolha a duração** (25, 50, 90 min ou outro valor) e inicie a sessão.
+3. As faixas da caixa tocam em sequência no toca-discos. **Terminou de tocar
+   durante a sessão = disco conquistado** e vai pra estante com a data.
+4. Pular uma faixa devolve ela pra caixa sem coletar. Pausar pausa a música e o
+   relógio juntos.
+5. Fora da sessão, ouvir é livre (clique em ▶ na caixa ou num disco da estante) —
+   mas só conta pra coleção o que toca até o fim focando.
+
+A estante, os minutos de foco e as sessões ficam salvos no seu navegador
+(IndexedDB). Nada sai do seu computador — os áudios que você adiciona também não.
+
+## Como rodar
+
+Site estático, sem build e sem dependências:
+
+```bash
+python3 -m http.server 8000
+# http://localhost:8000
+```
+
+## Estrutura
+
+```
+index.html
+styles/discoteca.css   visual pixel art (Press Start 2P + VT323)
+scripts/discoteca.js   IndexedDB, player, sessões Pomodoro e o palco em canvas
+```
+
+O palco (toca-discos com vinil girando, globo de espelhos, letreiro neon,
+prateleira da coleção e o gatinho dormindo no tapete) é desenhado em canvas
+320×200 e ampliado com `image-rendering: pixelated`.

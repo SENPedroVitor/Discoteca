@@ -1,0 +1,509 @@
+/* Discoteca — casa antiga, luz amarela, madeira e vinil */
+
+:root {
+  --bg: #211710;
+  --bg-2: #2b1e13;
+  --panel: #33241a;
+  --panel-2: #453022;
+  --ink: #f5e8d0;
+  --ink-soft: #d8bd93;
+  --ink-faint: #a5835c;
+  --amber: #ffb84d;
+  --amber-deep: #e08a1e;
+  --cream: #f7ecd4;
+  --red: #b5502f;
+  --green: #9db85c;
+  --wood: #6b4226;
+  --wood-dark: #472a15;
+  --wood-light: #8a5a33;
+  --border: #170e07;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,214,150,.025) 0 6px, transparent 6px 12px),
+    var(--bg);
+  box-shadow: inset 0 0 0 14px rgba(0,0,0,.28), inset 0 0 0 30px rgba(0,0,0,.16);
+  color: var(--ink);
+  font-family: "VT323", monospace;
+  font-size: 19px;
+  line-height: 1.35;
+  min-height: 100vh;
+}
+
+h1, h2, .timer-display, .px-btn { font-family: "Silkscreen", monospace; }
+.hidden { display: none !important; }
+
+/* ---------- Topo ---------- */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 24px 8px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo h1 {
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 3px;
+  color: var(--cream);
+  text-shadow: 4px 4px 0 var(--wood-dark);
+}
+
+.logo-ball {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at center, var(--amber) 0 4px, #1c130c 4px 7px, #33241a 7px 10px);
+  border: 3px solid var(--border);
+  box-shadow: 4px 4px 0 rgba(0,0,0,.45);
+  animation: ball-spin 9s linear infinite;
+}
+@keyframes ball-spin { to { transform: rotate(360deg); } }
+
+.stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat {
+  background: var(--panel);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2), 4px 4px 0 rgba(0,0,0,.45);
+  padding: 5px 12px;
+  color: var(--ink-soft);
+}
+.stat strong { color: var(--amber); }
+
+/* ---------- Layout: clean, só o toca-discos ---------- */
+.layout {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px 24px 8px;
+}
+
+.stage-card, .panel {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,214,150,.03) 0 5px, transparent 5px 10px),
+    var(--panel);
+  border: 4px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2), 8px 8px 0 rgba(0,0,0,.45);
+  padding: 16px;
+}
+
+/* ---------- Palco: toca-discos visto de cima ---------- */
+.stage-wrap {
+  position: relative;
+  border: 4px solid var(--border);
+  background: #2b1c10;
+  line-height: 0;
+  box-shadow: inset 0 0 0 8px rgba(0,0,0,.35);
+}
+#stage {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.scanlines {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 2px, transparent 2px 4px);
+}
+
+/* ---------- Tocando agora ---------- */
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  background: var(--bg-2);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2);
+  padding: 10px 14px;
+}
+.np-cover {
+  width: 54px; height: 54px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 3px solid var(--border);
+  background: #000;
+  flex-shrink: 0;
+}
+.np-info { flex: 1; min-width: 0; }
+.np-label { color: var(--amber); font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
+.np-title { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-progress-track {
+  height: 10px;
+  background: #170e07;
+  border: 2px solid var(--border);
+  margin-top: 6px;
+}
+.np-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: repeating-linear-gradient(90deg, var(--amber-deep) 0 8px, var(--amber) 8px 16px);
+  transition: width .3s linear;
+}
+.np-time { color: var(--ink-soft); font-size: 18px; white-space: nowrap; }
+
+/* ---------- Timer / sessão ---------- */
+.timer-row {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.timer-display {
+  font-size: 46px;
+  color: var(--cream);
+  text-shadow: 4px 4px 0 rgba(0,0,0,.6);
+  min-width: 215px;
+  text-align: center;
+}
+.timer-display.running { color: var(--amber); }
+.timer-controls { flex: 1; min-width: 280px; }
+.preset-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.custom-minutes { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); }
+.custom-minutes input {
+  width: 88px;
+  background: #170e07;
+  color: var(--ink);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2);
+  font-family: "VT323", monospace;
+  font-size: 18px;
+  padding: 5px 8px;
+}
+.session-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+.hint { color: var(--ink-faint); font-size: 17px; margin: 10px 0 0; }
+.hint strong { color: var(--ink-soft); }
+
+/* ---------- Botões pixel de madeira ---------- */
+.px-btn {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cream);
+  background: var(--wood);
+  border: 3px solid var(--border);
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,.35), inset 3px 3px 0 rgba(255,235,200,.22), 4px 4px 0 rgba(0,0,0,.45);
+  padding: 9px 14px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.px-btn:hover { filter: brightness(1.14); }
+.px-btn:active { transform: translate(2px, 2px); box-shadow: inset -3px -3px 0 rgba(0,0,0,.35), inset 3px 3px 0 rgba(255,235,200,.22), 2px 2px 0 rgba(0,0,0,.45); }
+.px-btn.primary { background: var(--amber); color: #3a2005; }
+.px-btn.danger { background: var(--red); color: #ffe9d9; }
+.px-btn.big { font-size: 14px; padding: 13px 18px; }
+.px-btn.small { font-size: 11px; padding: 6px 10px; }
+.px-btn.preset.active { background: var(--amber); color: #3a2005; }
+.px-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Painéis laterais ---------- */
+.side-col { display: flex; flex-direction: column; gap: 20px; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.panel-header h2 { margin: 0; font-size: 16px; color: var(--cream); text-shadow: 2px 2px 0 rgba(0,0,0,.6); letter-spacing: 1px; }
+.panel-sub { color: var(--ink-faint); margin: 6px 0 14px; font-size: 17px; }
+.shelf-count { color: var(--amber); }
+
+.crate-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-2);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2);
+  padding: 8px 10px;
+}
+.crate-item.playing { outline: 3px solid var(--amber); }
+.crate-cover { width: 44px; height: 44px; object-fit: cover; image-rendering: pixelated; border: 2px solid var(--border); flex-shrink: 0; }
+.crate-info { flex: 1; min-width: 0; }
+.crate-name { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crate-artist { color: var(--ink-faint); font-size: 16px; }
+.empty-note { color: var(--ink-faint); border: 3px dashed var(--panel-2); padding: 16px; text-align: center; }
+
+/* ---------- A estante de madeira antiga ---------- */
+.shelf-section, .crate-section {
+  max-width: 1100px;
+  margin: 14px auto 0;
+  padding: 0 24px;
+}
+.shelf-section .panel-header h2, .crate-section .panel-header h2 { font-size: 18px; }
+.crate-section { margin-top: 34px; }
+.crate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+
+.bookcase {
+  position: relative;
+  border: 5px solid var(--border);
+  box-shadow: 12px 12px 0 rgba(0,0,0,.45);
+  background: #1d1209;
+  padding: 0 26px;
+}
+/* pilares laterais de madeira maciça */
+.bookcase::before, .bookcase::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 26px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 4px, transparent 4px 40px),
+    repeating-linear-gradient(90deg, #6b4226 0 8px, #5d3a1f 8px 18px, #4a2c17 18px 26px);
+  z-index: 3;
+}
+.bookcase::before { left: 0; border-right: 3px solid var(--border); }
+.bookcase::after { right: 0; border-left: 3px solid var(--border); }
+
+.bookcase-top {
+  height: 20px;
+  margin: 0 -26px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 4px, transparent 4px 110px),
+    repeating-linear-gradient(0deg, #96683c 0 6px, var(--wood) 6px 14px, var(--wood-dark) 14px 20px);
+  border-bottom: 4px solid var(--border);
+  position: relative;
+  z-index: 4;
+}
+.bookcase-base {
+  height: 30px;
+  margin: 0 -26px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.3) 0 4px, transparent 4px 110px),
+    repeating-linear-gradient(0deg, var(--wood) 0 10px, #4a2c17 10px 20px, #38200f 20px 30px);
+  border-top: 4px solid var(--border);
+  position: relative;
+  z-index: 4;
+}
+
+.shelf {
+  position: relative;
+  /* fundo de tábuas verticais + luz amarela caindo de cima */
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.4) 0 4px, transparent 4px 76px),
+    repeating-linear-gradient(0deg, rgba(255,214,150,.04) 0 6px, transparent 6px 30px),
+    #2e1d11;
+  box-shadow: inset 18px 0 0 rgba(0,0,0,.4), inset -18px 0 0 rgba(0,0,0,.4), inset 0 14px 0 rgba(0,0,0,.35);
+}
+
+.shelf-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 148px;
+  padding: 18px 14px 0;
+}
+/* a tábua da prateleira, com espessura e sombra */
+.plank {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 4px, transparent 4px 96px),
+    repeating-linear-gradient(0deg, #a8743f 0 5px, #7d4f2c 5px 11px, #4a2c17 11px 16px);
+  border-top: 2px solid rgba(255,225,180,.28);
+  box-shadow: 0 8px 0 rgba(0,0,0,.4);
+  z-index: 2;
+}
+
+.record {
+  cursor: pointer;
+  width: 96px;
+  flex: 0 0 auto;
+  margin-bottom: 16px;
+  transform: rotate(var(--lean, 0deg));
+  transform-origin: bottom center;
+  transition: transform .14s steps(3);
+  position: relative;
+  z-index: 1;
+}
+.record:hover { transform: rotate(0deg) translateY(-9px); z-index: 5; }
+.record img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  display: block;
+  border: 3px solid #120a05;
+  outline: 2px solid rgba(247,236,212,.14);
+  box-shadow: 7px 7px 0 rgba(0,0,0,.55);
+  background: #000;
+}
+.record .record-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  background: var(--amber);
+  color: #3a2005;
+  border: 3px solid var(--border);
+  font-family: "Silkscreen", monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 3px 8px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s;
+  z-index: 6;
+}
+.record:hover .record-name { opacity: 1; }
+.record.new img { animation: record-pop .6s steps(6); }
+@keyframes record-pop {
+  0% { transform: scale(.4) rotate(-14deg); }
+  60% { transform: scale(1.18) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.shelf-empty-note {
+  align-self: center;
+  margin: 0 auto 16px;
+  color: var(--ink-soft);
+  background: rgba(18, 10, 5, .72);
+  border: 3px dashed rgba(216,189,147,.4);
+  padding: 12px 18px;
+  text-align: center;
+  z-index: 1;
+}
+
+/* objetos da casa antiga nas prateleiras */
+.decor {
+  flex: 0 0 auto;
+  width: 86px;
+  height: 112px;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(5px 6px 6px rgba(0,0,0,.55));
+}
+.decor-plant .pot {
+  position: absolute; left: 22px; bottom: 0;
+  width: 42px; height: 34px;
+  background: linear-gradient(180deg, #c96a45, #8a3b21);
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  border-top: 6px solid #a5502f;
+}
+.decor-plant .leaf {
+  position: absolute; bottom: 30px; left: 40px;
+  width: 10px; height: 52px;
+  background: linear-gradient(180deg, #7d9b4a, #445c2e);
+  border-radius: 50% 50% 0 0;
+  transform-origin: bottom center;
+}
+.decor-plant .l1 { transform: rotate(-38deg); height: 44px; }
+.decor-plant .l2 { transform: rotate(-14deg); height: 62px; }
+.decor-plant .l3 { transform: rotate(12deg); height: 58px; }
+.decor-plant .l4 { transform: rotate(36deg); height: 42px; }
+.decor-clock .clock-face {
+  position: absolute; left: 13px; bottom: 8px;
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f7ecd4 0 62%, #d8bd93 63% 100%);
+  border: 7px solid #4a2c17;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
+}
+.decor-clock .hand {
+  position: absolute; left: 50%; bottom: 50%;
+  width: 4px; margin-left: -2px;
+  background: #38200f;
+  transform-origin: bottom center;
+}
+.decor-clock .hand.h { height: 15px; transform: rotate(305deg); }
+.decor-clock .hand.m { height: 21px; transform: rotate(60deg); }
+.decor-books .book { position: absolute; bottom: 0; border: 2px solid rgba(0,0,0,.5); }
+.decor-books .b1 { left: 12px; width: 62px; height: 16px; background: #7a2e22; }
+.decor-books .b2 { left: 18px; bottom: 16px; width: 54px; height: 14px; background: #2e4a5a; }
+.decor-books .b3 { left: 24px; bottom: 30px; width: 44px; height: 13px; background: #8a6a2e; }
+.decor-lamp .lamp-shade {
+  position: absolute; left: 18px; bottom: 58px;
+  width: 50px; height: 36px;
+  background: linear-gradient(180deg, #ffd98a, #e8a83e);
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 14px rgba(255,190,100,.8));
+}
+.decor-lamp .lamp-stem {
+  position: absolute; left: 40px; bottom: 10px;
+  width: 6px; height: 50px; background: #38200f;
+}
+.decor-lamp .lamp-base {
+  position: absolute; left: 26px; bottom: 0;
+  width: 34px; height: 10px; background: #4a2c17;
+  border-radius: 4px 4px 0 0;
+}
+
+/* ---------- Modais ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(16, 9, 4, .8);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+  z-index: 50;
+}
+.modal {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,214,150,.03) 0 5px, transparent 5px 10px),
+    var(--panel);
+  border: 4px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2), 10px 10px 0 rgba(0,0,0,.55);
+  width: min(520px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-header h2 { margin: 0; font-size: 16px; color: var(--cream); }
+.modal label { display: block; margin-bottom: 14px; color: var(--ink-soft); }
+.modal input[type="text"], .modal input[type="file"] {
+  display: block; width: 100%; margin-top: 5px;
+  background: #170e07; color: var(--ink);
+  border: 3px solid var(--border);
+  box-shadow: inset 0 0 0 2px var(--panel-2);
+  font-family: "VT323", monospace; font-size: 19px;
+  padding: 8px 10px;
+}
+.cover-preview-row { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.cover-preview { width: 72px; height: 72px; object-fit: cover; image-rendering: pixelated; border: 3px solid var(--border); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+.record-detail { display: flex; gap: 18px; align-items: flex-start; }
+.record-cover { width: 150px; height: 150px; object-fit: cover; image-rendering: pixelated; border: 4px solid var(--border); box-shadow: 6px 6px 0 rgba(0,0,0,.5); }
+.record-meta p { margin: 4px 0; color: var(--ink-soft); }
+.record-meta p:first-child { color: var(--ink); font-size: 22px; }
+
+.summary .summary-records { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+.summary .summary-records figure { margin: 0; width: 84px; text-align: center; }
+.summary .summary-records img { width: 84px; height: 84px; object-fit: cover; image-rendering: pixelated; border: 3px solid var(--border); }
+.summary .summary-records figcaption { font-size: 15px; color: var(--ink-soft); margin-top: 4px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 26px;
+  transform: translateX(-50%);
+  background: var(--amber);
+  color: #3a2005;
+  border: 4px solid var(--border);
+  box-shadow: 6px 6px 0 rgba(0,0,0,.5);
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 13px 18px;
+  z-index: 60;
+  max-width: min(92vw, 560px);
+  text-align: center;
+}
+
+.footer {
+  text-align: center;
+  color: var(--ink-faint);
+  padding: 22px 20px 26px;
+  font-size: 16px;
+}
+
+.view-nav { display: flex; gap: 8px; }
+.view-nav .px-btn.active { background: var(--amber); color: #3a2005; }
+#view-shelf .shelf-section { margin-top: 18px; }
+
+.modal-wide { width: min(760px, 100%); }

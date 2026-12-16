@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discoteca · Foco em Vinil</title>
+  <meta name="description" content="Jogo pessoal de foco estilo Pomodoro: cada faixa que tocar até o fim durante a sessão vira um disco na sua coleção.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/discoteca.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-ball" aria-hidden="true"></span>
+      <h1>DISCOTECA</h1>
+    </div>
+    <nav class="view-nav" id="view-nav">
+      <button class="px-btn small active" id="nav-turntable">Toca-discos</button>
+      <button class="px-btn small" id="nav-shelf">Estante</button>
+      <button class="px-btn small" id="nav-crate">Caixa</button>
+    </nav>
+    <div class="stats" id="stats-bar">
+      <span class="stat" title="Discos na coleção">💿 <strong id="stat-records">0</strong></span>
+      <span class="stat" title="Minutos de foco acumulados">⏱ <strong id="stat-minutes">0</strong> min</span>
+      <span class="stat" title="Sessões concluídas">🎧 <strong id="stat-sessions">0</strong></span>
+    </div>
+  </header>
+
+  <main class="layout" id="view-turntable">
+
+    <!-- Palco: a discoteca em pixel art -->
+    <section class="stage-card">
+      <div class="stage-wrap">
+        <canvas id="stage" width="320" height="200"></canvas>
+        <div class="scanlines" aria-hidden="true"></div>
+      </div>
+
+      <div class="now-playing" id="now-playing">
+        <img id="np-cover" class="np-cover" alt="Capa do disco tocando">
+        <div class="np-info">
+          <div class="np-label" id="np-label">Nenhum disco no toca-discos</div>
+          <div class="np-title" id="np-title">Adicione faixas à caixa e inicie uma sessão</div>
+          <div class="np-progress-track"><div class="np-progress-fill" id="np-progress"></div></div>
+        </div>
+        <div class="np-time" id="np-time">0:00 / 0:00</div>
+      </div>
+
+      <div class="timer-row">
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-controls">
+          <div class="preset-row" role="group" aria-label="Duração da sessão">
+            <button class="px-btn preset active" data-minutes="25">25 min</button>
+            <button class="px-btn preset" data-minutes="50">50 min</button>
+            <button class="px-btn preset" data-minutes="90">90 min</button>
+            <span class="custom-minutes">
+              <input type="number" id="custom-minutes" min="1" max="240" placeholder="outro">
+              <span>min</span>
+            </span>
+          </div>
+          <div class="session-controls">
+            <button class="px-btn primary big" id="btn-start-session">▶ Iniciar sessão de foco</button>
+            <button class="px-btn big hidden" id="btn-pause-session">⏸ Pausar</button>
+            <button class="px-btn big hidden" id="btn-skip-track" title="Pular faixa (ela volta pra caixa sem coletar)">⏭ Pular faixa</button>
+            <button class="px-btn danger big hidden" id="btn-end-session">⏹ Encerrar</button>
+          </div>
+          <p class="hint" id="session-hint">Regra da casa: só vira disco a faixa que tocar <strong>até o fim</strong> durante a sessão.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tela da estante: só aparece depois de sair do pomodoro -->
+  <div id="view-shelf" class="hidden">
+  <section class="shelf-section">
+    <div class="panel-header">
+      <h2>Minha estante</h2>
+      <span class="shelf-count" id="shelf-count"></span>
+    </div>
+    <p class="panel-sub">Discos conquistados focando, um por um. Clique pra ver e ouvir.</p>
+    <div class="bookcase">
+      <div class="bookcase-top"></div>
+      <div class="shelf" id="shelf"></div>
+      <div class="bookcase-base"></div>
+    </div>
+  </section>
+
+  </div>
+
+  <!-- Caixa de faixas: janela escondida, só abre pelo botão Caixa -->
+  <div class="overlay hidden" id="modal-crate">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2>Caixa de faixas</h2>
+        <button class="px-btn small" data-close="modal-crate">✕</button>
+      </div>
+      <p class="panel-sub">Faixas esperando uma sessão pra virar disco.</p>
+      <div class="crate-list" id="crate-list"></div>
+      <div class="modal-actions">
+        <button class="px-btn primary" id="btn-add-track">+ Adicionar faixa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: adicionar faixa -->
+  <div class="overlay hidden" id="modal-add">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nova faixa pra caixa</h2>
+        <button class="px-btn small" data-close="modal-add">✕</button>
+      </div>
+      <form id="form-add-track">
+        <label>Nome do disco *
+          <input type="text" id="input-name" required maxlength="80" placeholder="Ex.: Kind of Blue">
+        </label>
+        <label>Artista
+          <input type="text" id="input-artist" maxlength="80" placeholder="Ex.: Miles Davis">
+        </label>
+        <label>Arquivo de áudio (MP3, OGG, WAV…) *
+          <input type="file" id="input-audio" accept="audio/*" required>
+        </label>
+        <label>Capa original (imagem)
+          <input type="file" id="input-cover" accept="image/*">
+        </label>
+        <div class="cover-preview-row">
+          <img id="cover-preview" class="cover-preview hidden" alt="Prévia da capa">
+          <p class="hint">Sem capa? A gente gera uma capa pixel art pra você.</p>
+        </div>
+        <p class="hint">O áudio fica salvo só no seu navegador (IndexedDB), nada sai do seu computador.</p>
+        <div class="modal-actions">
+          <button type="button" class="px-btn" data-close="modal-add">Cancelar</button>
+          <button type="submit" class="px-btn primary">Colocar na caixa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: detalhe do disco -->
+  <div class="overlay hidden" id="modal-record">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="record-title">Disco</h2>
+        <button class="px-btn small" data-close="modal-record">✕</button>
+      </div>
+      <div class="record-detail">
+        <img id="record-cover" class="record-cover" alt="Capa do disco">
+        <div class="record-meta">
+          <p id="record-artist"></p>
+          <p id="record-collected"></p>
+          <p id="record-plays"></p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="px-btn danger" id="btn-delete-record">Remover</button>
+        <button class="px-btn" id="btn-rename-record">Renomear</button>
+        <button class="px-btn primary" id="btn-play-record">▶ Ouvir agora</button>
+      </div>
+      <p class="hint">Ouvir fora da sessão é livre — mas só conta pra coleção o que toca até o fim focando.</p>
+    </div>
+  </div>
+
+  <!-- Modal: fim de sessão -->
+  <div class="overlay hidden" id="modal-summary">
+    <div class="modal summary">
+      <div class="modal-header">
+        <h2 id="summary-title">Sessão concluída! 💿</h2>
+        <button class="px-btn small" data-close="modal-summary">✕</button>
+      </div>
+      <div id="summary-body"></div>
+      <div class="modal-actions">
+        <button class="px-btn primary" id="btn-summary-shelf">Ver minha estante</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <footer class="footer">
+    <span>Discoteca · jogo pessoal de foco · seus discos moram no seu navegador</span>
+  </footer>
+
+  <script src="scripts/discoteca.js"></script>
+</body>
+</html>
